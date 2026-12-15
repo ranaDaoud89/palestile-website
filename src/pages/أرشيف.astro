@@ -2,9 +2,10 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { archiveImages } from '../lib/archive-images';
+import { sortArchive } from '../lib/archive-nav';
 
 const thumbs = await archiveImages();
-const posts = (await getCollection('posts')).sort((a, b) => b.data.date.localeCompare(a.data.date));
+const posts = sortArchive(await getCollection('posts'));
 const items = posts.map((p) => ({
   title: p.data.title,
   href: p.data.oldPath,
