@@ -1,4 +1,101 @@
 ---
 import Base from '../layouts/Base.astro';
+import { getCollection, getEntry } from 'astro:content';
+import markers from '../data/markers.json';
+
+const posts = (await getCollection('posts')).sort((a, b) => b.data.date.localeCompare(a.data.date));
+const latest = posts.slice(0, 4);
+const about = await getEntry('pages', '1');
+const team = [...(about?.body ?? '').matchAll(/^\*\*(.+?)\*\*$/gm)].map((m) => m[1]);
+const labels = { house: 'بيوت', artist: 'فنانون', factory: 'مصانع', cultural: 'نشاطات ثقافية' } as const;
+const counts = (Object.keys(labels) as (keyof typeof labels)[]).map((k) => ({
+  key: k, label: labels[k], n: markers.filter((m) => m.category === k).length,
+}));
 ---
-<Base title="PALESTILE"><main><h1>PALESTILE</h1></main></Base>
+<Base title="PALESTILE">
+  <section class="floor" aria-labelledby="hero-title">
+    <div class="floor-panel">
+      <h1 id="hero-title">لفرشتلك الأرض ورد</h1>
+      <p class="literal">المعنى الحرفي</p>
+    </div>
+  </section>
+
+  <section class="entrances" aria-label="أقسام الموقع">
+    <a class="slab slab-map" href="/map/">
+      <h2>الخريطة</h2>
+      <p>{markers.length} مكانًا على الخريطة، وكل مكان إله صفحته.</p>
+      <ul class="legend">
+        {counts.map((c) => (
+          <li><img src={`/icons/${c.key}.png`} alt="" width="40" height="40" /><span>{c.label}</span><b>{c.n}</b></li>
+        ))}
+      </ul>
+    </a>
+    <a class="slab slab-archive" href="/أرشيف/">
+      <h2>الأرشيف</h2>
+      <ul class="latest">
+        {latest.map((p) => <li>{p.data.title}</li>)}
+      </ul>
+    </a>
+    <a class="slab slab-about" href="/about/">
+      <h2>من نحن</h2>
+      <ul class="team">{team.map((n) => <li>{n}</li>)}</ul>
+    </a>
+  </section>
+</Base>
+
+<style>
+  .floor {
+    --grout-line: var(--color-grout);
+    min-height: min(86svh, 56rem);
+    display: grid;
+    place-items: center;
+    padding: var(--space-4) var(--space-2);
+    background-color: var(--color-bg);
+    background-image:
+      linear-gradient(var(--grout-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grout-line) 1px, transparent 1px),
+      url('/brand/rose.webp');
+    background-size: var(--tile) var(--tile), var(--tile) var(--tile), var(--tile) var(--tile);
+    background-position: center;
+    border-bottom: 1px solid var(--color-ink);
+  }
+  .floor-panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-ink);
+    padding: var(--space-4) var(--space-3);
+    width: min(100%, calc(var(--tile) * 6));
+    text-align: center;
+    box-shadow: 0 1.5rem 3rem -1.25rem rgb(21 17 13 / 0.45);
+  }
+  h1 { font-size: clamp(2.25rem, 7vw, 5rem); font-weight: 600; letter-spacing: 0; }
+  .literal { margin: var(--space-2) auto 0; color: var(--color-ink-soft); font-size: 1rem; }
+
+  .entrances {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-auto-rows: minmax(var(--tile), auto);
+    border-bottom: 1px solid var(--color-ink);
+  }
+  .slab { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); text-decoration: none; color: var(--color-ink); border-inline-start: 1px solid var(--color-ink); min-height: calc(var(--tile) * 2.4); transition: background-color 0.3s var(--ease-out); }
+  .slab:first-child { border-inline-start: 0; }
+  .slab h2 { font-size: clamp(2rem, 4.5vw, 3.5rem); }
+  .slab:focus-visible { outline-offset: -6px; }
+  .slab-map { grid-column: span 6; background: var(--color-accent); color: var(--color-accent-ink); }
+  .slab-map:hover { background: #8f0f16; }
+  .slab-archive { grid-column: span 4; background: var(--color-warm); }
+  .slab-archive:hover { background: #f59a46; }
+  .slab-about { grid-column: span 2; background: var(--color-ink); color: var(--color-bg); }
+  .slab-about:hover { background: #2a2219; }
+  .legend { list-style: none; margin: auto 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); }
+  .legend li { display: flex; align-items: center; gap: var(--space-1); }
+  .legend img { background: var(--color-bg); border-radius: 50%; padding: 4px; }
+  .legend b { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+  .team { list-style: none; margin: auto 0 0; padding: 0; font-family: var(--font-display); font-weight: 600; line-height: 1.6; }
+  .latest { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-family: var(--font-display); font-weight: 600; line-height: 1.5; }
+  .latest li { border-block-start: 1px solid rgb(21 17 13 / 0.4); padding-block-start: var(--space-1); }
+
+  @media (max-width: 52rem) {
+    .slab-map, .slab-archive, .slab-about { grid-column: 1 / -1; border-inline-start: 0; border-block-start: 1px solid var(--color-ink); }
+    .slab:first-child { border-block-start: 0; }
+  }
+</style>
