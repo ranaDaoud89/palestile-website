@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/design-review/index.html"
+        ],
+        "createdAt": "2026-12-15T23:12:52.657Z",
+        "reason": "assistant decision, not user confirmed: cream #e7e0d1 is the glaze color of the original home-page rose tile (brand asset, PRODUCT.md and DESIGN.md), and this file only documents the site's palette"
+      }
+    ]
+  }
+}

@@ -28,8 +28,11 @@ function showCard(m: Marker) {
   addr.textContent = m.address ?? '';
   addr.hidden = !m.address;
   const link = card.querySelector<HTMLAnchorElement>('[data-link]')!;
-  link.hidden = !f.href;
-  if (f.href) link.href = f.href;
+  const href = f.href ?? m.externalUrl;
+  link.hidden = !href;
+  if (href) link.href = href;
+  link.textContent = f.href ? 'اقرأ المزيد' : 'الموقع الخارجي';
+  if (f.href) link.removeAttribute('target'); else { link.target = '_blank'; link.rel = 'noopener'; }
   card.hidden = false;
   card.focus();
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { normalizeTitle, matchPage, cleanAddress, type Marker } from '../src/lib/markers';
+import { normalizeTitle, matchPage, cleanAddress, parseMarkerLink, type Marker } from '../src/lib/markers';
 
 const pages = [
   { slug: 'a', title: 'متحف التراث الفلسطيني' },
@@ -39,6 +39,30 @@ describe('cleanAddress', () => {
   });
 });
 
+describe('parseMarkerLink', () => {
+  it('turns a palestile.com link into a page slug (decoded)', () => {
+    const html = '<a href="https://palestile.com/%d8%b9%d8%a8%d9%88%d8%af/">تفاصيل أكثر</a>';
+    expect(parseMarkerLink(html)).toEqual({ pageSlug: 'عبود' });
+  });
+  it('keeps a link to another site as externalUrl', () => {
+    expect(parseMarkerLink('<a href="https://daratalfunun.org/">x</a>')).toEqual({ externalUrl: 'https://daratalfunun.org/' });
+  });
+  it('skips placeholder hrefs and takes the first real link', () => {
+    const html = '<a href="LINK TO PAGE">x</a><a href="https://palestile.com/%d9%85%d8%a7%d9%8a/">y</a>';
+    expect(parseMarkerLink(html)).toEqual({ pageSlug: 'ماي' });
+  });
+  it('skips palestile.com pages that do not exist and takes the next link', () => {
+    const html = '<a href="https://palestile.com/gone/">x</a><a href="https://palestile.com/real/">y</a>';
+    expect(parseMarkerLink(html, (s) => s === 'real')).toEqual({ pageSlug: 'real' });
+  });
+  it('ignores Google Maps links', () => {
+    expect(parseMarkerLink('<a href="https://www.google.com/maps/place/Reds">x</a>')).toEqual({});
+  });
+  it('returns nothing when there is no link', () => {
+    expect(parseMarkerLink('<p>القدس</p>')).toEqual({});
+  });
+});
+
 describe('markers.json', () => {
   const markers: Marker[] = JSON.parse(readFileSync('src/data/markers.json', 'utf8'));
   it('has markers in all 4 categories', () => {
@@ -53,5 +77,18 @@ describe('markers.json', () => {
       expect(m.address ?? '').not.toMatch(/Israel/i);
       expect(Number.isFinite(m.lat) && Number.isFinite(m.lng)).toBe(true);
     }
+  });
+});
+
+describe('markers.json links', () => {
+  const markers: Marker[] = JSON.parse(readFileSync('src/data/markers.json', 'utf8'));
+  const by = (t: string) => markers.find((m) => m.title === t)!;
+  it('keeps the page links WordPress had for places whose title differs from the page title', () => {
+    expect(by('بيت عائلة الشخاشير').pageSlug).toBe('بيت-عائلة-الشخشير');
+    expect(by('الفنان عبد القادر بصلات').pageSlug).toBe('عبود');
+  });
+  it('keeps outside links for places that have no page of their own', () => {
+    expect(by('دارة الفنون').externalUrl).toBe('https://daratalfunun.org/');
+    expect(markers.filter((m) => m.externalUrl).length).toBeGreaterThanOrEqual(10);
   });
 });

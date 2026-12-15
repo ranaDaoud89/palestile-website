@@ -8,6 +8,7 @@ export type Marker = {
   category: Category;
   address?: string;
   pageSlug?: string;
+  externalUrl?: string;
 };
 
 const TASHKEEL = /[ً-ٰٟـ]/g;
@@ -41,4 +42,21 @@ export function cleanAddress(a: string | undefined): string | undefined {
   if (/^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/.test(a)) return undefined;
   const c = a.replace(/[,،]?\s*Israel\s*$/i, '').replace(/[,،\s]+$/, '').trim();
   return c || undefined;
+}
+
+/** Reads the "تفاصيل أكثر" link WordPress stored in a marker's description. First real URL wins. */
+export function parseMarkerLink(html: string | undefined, isPage: (slug: string) => boolean = () => true): { pageSlug?: string; externalUrl?: string } {
+  for (const m of (html ?? '').matchAll(/href=["']([^"']+)["']/g)) {
+    let url: URL;
+    try { url = new URL(m[1]); } catch { continue; } // placeholders such as "LINK TO PAGE"
+    if (!/^https?:$/.test(url.protocol)) continue;
+    if (/(^|\.)palestile\.com$/.test(url.hostname)) {
+      const slug = decodeURIComponent(url.pathname).replace(/^\/|\/$/g, '');
+      if (slug && !slug.includes('/') && isPage(slug)) return { pageSlug: slug };
+      continue;
+    }
+    if (/(^|\.)google\.[a-z.]+$/.test(url.hostname) && url.pathname.startsWith('/maps')) continue; // we replaced Google Maps
+    return { externalUrl: url.href };
+  }
+  return {};
 }
