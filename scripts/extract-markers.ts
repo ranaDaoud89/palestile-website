@@ -1,5 +1,5 @@
 import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
-import { cleanAddress, matchPage, type Category, type Marker } from '../src/lib/markers';
+import { cleanAddress, matchPage, parseMarkerLink, type Category, type Marker } from '../src/lib/markers';
 
 const WP = 'https://palestile.com/wp-json/wpgmza/v1';
 const CATEGORY: Record<string, Category> = { '1': 'house', '2': 'artist', '3': 'factory', '4': 'cultural' };
@@ -11,7 +11,7 @@ const OVERRIDES: Record<string, number> = {
   'بيت عائلة بزبزت': 95,
   'بيت ابراهيم حنا يعقوب سعادة': 310,
 };
-const NOT_PLACES = new Set([1, 24, 66, 73, 1977, 2025, 2280, 1587, 1568]);
+const NOT_PLACES = new Set([1, 24, 66, 73, 1977, 2280, 1587, 1568]);
 
 async function placePages() {
   const dir = 'src/content/pages';
@@ -26,18 +26,24 @@ async function placePages() {
 }
 
 async function main() {
-  const raw: any[] = await (await fetch(`${WP}/markers?map_id=1&fields=id,title,lat,lng,address,categories`)).json();
+  const raw: any[] = await (await fetch(`${WP}/markers?map_id=1&fields=id,title,lat,lng,address,categories,description`)).json();
   const pages = await placePages();
-  const markers: Marker[] = raw.map((r) => ({
-    id: String(r.id),
-    title: String(r.title).replace(/\s+/g, ' ').trim(),
-    lat: Number(r.lat),
-    lng: Number(r.lng),
-    category: CATEGORY[r.categories?.[0]] ?? 'house',
-    address: cleanAddress(r.address),
-    pageSlug:
-      pages.find((p) => p.id === OVERRIDES[String(r.title).replace(/\s+/g, ' ').trim()])?.slug ?? matchPage(r.title, pages),
-  }));
+  const markers: Marker[] = raw.map((r) => {
+    const title = String(r.title).replace(/\s+/g, ' ').trim();
+    const link = parseMarkerLink(r.description, (slug) => pages.some((p) => p.slug === slug));
+    const override = pages.find((p) => p.id === OVERRIDES[title])?.slug;
+    return {
+      id: String(r.id),
+      title,
+      lat: Number(r.lat),
+      lng: Number(r.lng),
+      category: CATEGORY[r.categories?.[0]] ?? 'house',
+      address: cleanAddress(r.address),
+      // the link stored in WordPress wins; the title match is only a fallback
+      pageSlug: link.pageSlug ?? override ?? matchPage(r.title, pages),
+      ...(link.externalUrl ? { externalUrl: link.externalUrl } : {}),
+    };
+  });
   // the WP Google Maps data holds every place twice (same title and coordinates): keep the first
   const seen = new Set<string>();
   const unique = markers.filter((m) => {

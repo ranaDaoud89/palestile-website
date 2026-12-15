@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PALESTILE: مراجعة التصميم</title>
+<style>
+  @font-face { font-family: Kufam; font-weight: 400 900; src: url(fonts/kufam-arabic-wght-normal.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+  @font-face { font-family: Kufam; font-weight: 400 900; src: url(fonts/kufam-latin-wght-normal.woff2) format('woff2'); unicode-range: U+0000-00FF; }
+  @font-face { font-family: Readex; font-weight: 160 700; src: url(fonts/readex-pro-arabic-wght-normal.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+  @font-face { font-family: Readex; font-weight: 160 700; src: url(fonts/readex-pro-latin-wght-normal.woff2) format('woff2'); unicode-range: U+0000-00FF; }
+  :root { --bg:#e7e0d1; --surface:#f1ebdd; --ink:#15110d; --soft:#4a4136; --red:#b3141c; --warm:#ee8a2e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:Readex,sans-serif; line-height:1.8; font-size:15px; }
+  section { padding:48px 56px; border-bottom:1px solid var(--ink); page-break-after:always; break-after:page; }
+  h1,h2,h3 { font-family:Kufam,sans-serif; margin:0 0 .5em; line-height:1.3; }
+  h1 { font-size:56px; } h2 { font-size:34px; } h3 { font-size:18px; margin-top:1.4em; }
+  p { margin:0 0 .8em; max-width:70ch; }
+  .cover { min-height:100vh; display:grid; align-content:center; background:var(--ink); color:var(--bg); }
+  .cover h1 { font-size:72px; letter-spacing:.04em; } .cover p { color:#cfc6b4; font-size:18px; }
+  .pair { display:grid; grid-template-columns: 3fr 1fr; gap:24px; align-items:start; margin-top:16px; }
+  figure { margin:0; } figure img { width:100%; border:1px solid var(--ink); display:block; background:#fff; }
+  figcaption { font-size:13px; color:var(--soft); margin-top:6px; }
+  .swatches { display:grid; grid-template-columns:repeat(3,1fr); gap:0; border:1px solid var(--ink); }
+  .sw { padding:18px; min-height:150px; border-inline-start:1px solid var(--ink); border-block-end:1px solid var(--ink); display:flex; flex-direction:column; justify-content:space-between; }
+  .sw b { font-family:Kufam; font-size:18px; } .sw code { direction:ltr; text-align:start; font-size:13px; }
+  .type { background:var(--surface); border:1px solid var(--ink); padding:24px; margin-top:12px; }
+  .note { border:1px solid var(--ink); background:var(--surface); padding:14px 18px; margin-top:16px; font-size:14px; }
+  ul { padding-inline-start:1.2em; } li { margin-bottom:.4em; }
+  table { border-collapse:collapse; width:100%; margin-top:12px; } td,th { border:1px solid var(--ink); padding:8px 12px; text-align:start; }
+  @page { size: A4 landscape; margin: 0; }
+  @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } section { padding:32px 40px; } .pair { grid-template-columns: 3fr 1fr; } }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <h1 lang="en" dir="ltr">PALESTILE</h1>
+  <p>مراجعة التصميم قبل الإطلاق: أرشيف حيّ وخريطة للبلاط الإسمنتي الملوّن في فلسطين</p>
+  <p>نسخة للنقاش مع المصمّمة. التصميم مبني ويعمل فعلًا بصفحات حقيقية، وليس مجرد تصوّر.</p>
+</section>
+
+<section>
+  <h2>الفكرة</h2>
+  <p>الموقع كله «أرضية بلاط». التصميم الجديد أخذ اللغة البصرية من بلاطة الوردة اللي كانت على الصفحة الرئيسية القديمة (برتقالي وأحمر وأسود على أرضية كريمية، مع خطوط الفوغة الرفيعة بين البلاطات)، وحوّلها لبنية الموقع: مربعات وحقول لونية كاملة، بدون كروت مدوّرة وبدون ظلال زخرفية.</p>
+  <p>الهدف: شكل حديث وواضح، يشبه الموقع القديم بهويته، ولا يشبه قوالب المواقع الجاهزة.</p>
+  <h3>لمين الموقع</h3>
+  <ul>
+    <li>باحثون ومعماريون ومصمّمون بيدوّروا على توثيق البلاط والبيوت والمصانع.</li>
+    <li>فلسطينيون ومغتربون بيدوّروا على الذاكرة والأماكن.</li>
+    <li>زوّار وسيّاح بيستخدموا الخريطة لزيارة الأماكن.</li>
+    <li>فنانون وحرفيون بدهم يظهروا مع أعمالهم.</li>
+  </ul>
+  <h3>اللي بيحتويه</h3>
+  <p>الصفحة الرئيسية، خريطة تفاعلية بـ 50 مكانًا بأربع فئات (بيوت، فنانون، مصانع، نشاطات ثقافية)، أرشيف صور بـ 61 مادة، صفحات للأماكن والفنانين، ومقالات صحفية.</p>
+</section>
+
+<section>
+  <h2>الصفحة الرئيسية</h2>
+  <p>أول شاشة: أرضية البلاط بالوردة، وفوقها لوحة كريمية فيها العبارة «لفرشتلك الأرض ورد» وتحتها «المعنى الحرفي» (من الصفحة القديمة). تحت الأرضية ثلاثة حقول لونية بأحجام مختلفة: الخريطة (أحمر)، الأرشيف (برتقالي) ومن نحن (أسود).</p>
+  <div class="pair">
+    <figure><img src="img/home-desktop.png" alt=""><figcaption>سطح المكتب 1440 × 900</figcaption></figure>
+    <figure><img src="img/home-mobile.png" alt=""><figcaption>موبايل 390 × 844</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>الخريطة</h2>
+  <p>خريطة MapLibre بدل Google Maps، بألوان الموقع وأسماء الأماكن بالعربي. أزرار الفئات فوق الخريطة بتفلتر الماركرز، وكل ماركر بيفتح بطاقة، ولو الماركر إله صفحة بتظهر «اقرأ المزيد».</p>
+  <div class="pair">
+    <figure><img src="img/map-desktop.png" alt=""><figcaption>سطح المكتب</figcaption></figure>
+    <figure><img src="img/map-mobile.png" alt=""><figcaption>موبايل</figcaption></figure>
+  </div>
+  <div class="note"><b>ملاحظة صريحة:</b> هاي اللقطة من متصفح بدون كرت شاشة، فخلفية الخريطة (الأرض والشوارع والأسماء) ما ظهرت فيها، والظاهر بس الماركرز والفلاتر. شكل الخريطة الكامل لازم يتراجع على متصفح عادي قبل ما نحكم عليه. أيقونات الماركرز هي الأيقونات القديمة نفسها، وغالبًا بدها إعادة رسم لتناسب الهوية الجديدة.</div>
+</section>
+
+<section>
+  <h2>الأرشيف</h2>
+  <p>شبكة مربعات بخطوط حبر رفيعة بين الصور (نفس فكرة الفوغة). عند المرور على الصورة بتتلوّن خانة العنوان بالبرتقالي.</p>
+  <div class="pair">
+    <figure><img src="img/archive-desktop.png" alt=""><figcaption>سطح المكتب</figcaption></figure>
+    <figure><img src="img/archive-mobile.png" alt=""><figcaption>موبايل</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>صفحة مكان</h2>
+  <p>قراءة مريحة بعرض سطر قريب من 66 حرف، عنوان كبير بخط كوفي، ومعرض صور بشبكة. هاي القالب نفسه بيستخدم لصفحات الفنانين والمقالات.</p>
+  <div class="pair">
+    <figure><img src="img/place-desktop.png" alt=""><figcaption>سطح المكتب</figcaption></figure>
+    <figure><img src="img/place-mobile.png" alt=""><figcaption>موبايل</figcaption></figure>
+  </div>
+  <div class="note">ملاحظة: العنوان بيتكرر مرتين بأعلى بعض الصفحات لأن النص القديم فيه عنوان بنفس الاسم. لسه ما نظّفناه.</div>
+</section>
+
+<section>
+  <h2>الألوان</h2>
+  <p>كلها مأخوذة من بلاطة الوردة. البرتقالي للتعبئة فقط وما بنستخدمه كلون نص.</p>
+  <div class="swatches">
+    <div class="sw" style="background:#e7e0d1"><b>أرضية البلاط</b><code>#E7E0D1</code><span>خلفية الصفحات</span></div>
+    <div class="sw" style="background:#f1ebdd"><b>سطح فاتح</b><code>#F1EBDD</code><span>اللوحات والبطاقات</span></div>
+    <div class="sw" style="background:#15110d;color:#e7e0d1"><b>أسود الورق</b><code>#15110D</code><span>النص والحدود · تباين 14.3</span></div>
+    <div class="sw" style="background:#b3141c;color:#f6efe1"><b>أحمر الوردة</b><code>#B3141C</code><span>الروابط وحقل الخريطة · تباين 6.0 مع النص الفاتح، 5.3 على الأرضية</span></div>
+    <div class="sw" style="background:#ee8a2e"><b>برتقالي الوردة</b><code>#EE8A2E</code><span>تعبئة فقط · تباين 7.4 مع الحبر</span></div>
+    <div class="sw" style="background:#e7e0d1;color:#4a4136"><b>حبر ثانوي</b><code>#4A4136</code><span>نص ثانوي · تباين 7.6</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>الخطوط</h2>
+  <table>
+    <tr><th>الاستخدام</th><th>الخط</th><th>ملاحظات</th></tr>
+    <tr><td>العناوين والتنقل</td><td>Kufam (كوفي)</td><td>نفس خط الموقع القديم. أوزان 600 إلى 800.</td></tr>
+    <tr><td>النص</td><td>Readex Pro</td><td>17 بكسل، ارتفاع سطر 1.9، عرض سطر 66 حرف.</td></tr>
+    <tr><td>العلامة</td><td>PALESTILE بـ Kufam</td><td>أحرف لاتينية بتباعد 0.18em.</td></tr>
+  </table>
+  <div class="type">
+    <h1 style="font-size:64px;margin:0">لفرشتلك الأرض ورد</h1>
+    <h2 style="margin-top:.6em">متحف التراث الفلسطيني</h2>
+    <p style="font-size:17px;line-height:1.9;max-width:66ch">تأسس متحف التراث الفلسطيني عام 1962 على يد الراحلة هند الحسيني تحت اسم «مركز التراث الشعبي»، كأحد مرافق مؤسسة دار الطفل العربي التي وُلدت من رحم نكبة 1948.</p>
+  </div>
+</section>
+
+<section>
+  <h2>القواعد والمكوّنات</h2>
+  <ul>
+    <li><b>الأرضية:</b> صورة البلاطة مكرّرة مع خطوط فوغة بنسبة 22% حبر. حجم البلاطة بيتغيّر مع الشاشة (من 64 إلى 148 بكسل).</li>
+    <li><b>اللوحة:</b> سطح كريمي بحدّ حبر 1 بكسل، وهي الظل الوحيد بالصفحة.</li>
+    <li><b>الحقول اللونية:</b> أحمر وبرتقالي وأسود بعرض كامل، تفصلها خطوط حبر 1 بكسل. بدون زوايا مدوّرة وبدون كروت.</li>
+    <li><b>الروابط:</b> حمراء مع خط تحتي، والتركيز بالكيبورد حلقة حبر سماكة 3 بكسل.</li>
+    <li><b>ممنوع:</b> التدرجات، والزجاج المعتّم، وعناوين صغيرة فوق العناوين، والبرتقالي كلون نص.</li>
+    <li><b>الحركة:</b> بس تغيّر ألوان خفيف، وبتتوقف لمن المستخدم يختار تقليل الحركة.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>أسئلة بدنا رأيك فيها</h2>
+  <ol>
+    <li>الوردة المكرّرة على أول شاشة قوية وكثيفة. هل بتخدم الهوية، ولا لازم نخفّفها أو نحصرها بجزء من الشاشة؟</li>
+    <li>هل الأحمر والبرتقالي والأسود بحقول كاملة بالصفحة الرئيسية متوازنين؟ أو بتفضلي ألوان ثانية للأقسام؟</li>
+    <li>خط Kufam للعناوين وReadex للنص: هل هذا الزوج مناسب، ولا في خط عربي أنسب لروح البلاط والأرشيف؟</li>
+    <li>أيقونات الماركرز القديمة (فقاعات صغيرة) ما بتشبه الهوية الجديدة. بدنا إعادة رسمها بشكل بلاطات صغيرة؟ وبأي شكل لكل فئة؟</li>
+    <li>شكل الخريطة: درجات الألوان للأرض والماء والشوارع، وإذا بدنا نخفي الشوارع الصغيرة ونُظهر أسماء الأحياء القديمة فقط.</li>
+    <li>الصفحة الرئيسية بتخلص بثلاثة حقول فقط. هل ناقصها شي (مادة مختارة من الأرشيف، صورة كبيرة، دعوة للمشاركة)؟</li>
+    <li>الموبايل: التنقل بسطر أفقي. هل هو واضح؟ وهل بنحتاج قائمة ثانية؟</li>
+  </ol>
+  <div class="note">الشاشات الحالية تعمل فعلًا، فأي تعديل منك بيتنفّذ مباشرة على الكود.</div>
+</section>
+
+</body>
+</html>

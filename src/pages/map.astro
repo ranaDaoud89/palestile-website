@@ -11,7 +11,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
 
     <div class="filters" role="group" aria-label="تصفية الأماكن">
       {kinds.map((k) => (
-        <button type="button" data-filter={k} aria-pressed="true">
+        <button type="button" data-filter={k} aria-pressed="true" aria-label={labels[k]}>
           <img src={`/icons/${k}.png`} alt="" width="28" height="28" />
           <span>{labels[k]}</span>
           <b>{markers.filter((m) => m.category === k).length}</b>
@@ -30,12 +30,16 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
     <noscript><p class="nojs">الخريطة تحتاج JavaScript. قائمة الأماكن أدناه.</p></noscript>
   </div>
 
+  <p class="note">ملاحظة: هذه الخريطة مبنية على خرائط OpenStreetMap لتسهيل التنقّل بين المناطق، وهي لا تعبّر عن هويّتنا أو تعريفنا لمنطقة بلاد الشام. <a href="/palestine-map/">للاطلاع على خريطة فلسطين التاريخية</a></p>
+
   <details class="places" data-places>
     <summary>قائمة الأماكن ({markers.length})</summary>
     <ul>
       {markers.map((m) => (
         <li>
-          <a data-place={m.id} href={m.pageSlug ? `/${m.pageSlug}/` : '#'}>{m.title}</a>
+          {m.pageSlug ? <a data-place={m.id} href={`/${m.pageSlug}/`}>{m.title}</a>
+            : m.externalUrl ? <a data-place={m.id} href={m.externalUrl} target="_blank" rel="noopener">{m.title}</a>
+            : <span data-place={m.id}>{m.title}</span>}
           <span>{labels[m.category]}</span>
         </li>
       ))}
@@ -50,9 +54,9 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
 
 <style is:global>
   .map-root { position: relative; height: calc(100svh - 4.75rem); min-height: 34rem; border-bottom: 1px solid var(--color-ink); background: var(--color-bg); }
-  .map-canvas { position: absolute; inset: 0; }
+  .map-root .map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; } /* beats maplibre-gl.css (position: relative) whatever the CSS load order */
   .map-root.no-gl .map-canvas { display: none; }
-  .map-root.no-gl::after { content: 'متصفحك لا يدعم الخريطة التفاعلية. استخدمي قائمة الأماكن أدناه.'; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.25rem; padding: var(--space-3); text-align: center; }
+  .map-root.no-gl::after { content: 'متصفحك لا يدعم الخريطة التفاعلية. استخدم قائمة الأماكن أدناه.'; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.25rem; padding: var(--space-3); text-align: center; }
 
   .pin { background: none; border: 0; padding: 0; cursor: pointer; line-height: 0; transition: transform 0.2s var(--ease-out); }
   .pin:hover, .pin:focus-visible { transform: scale(1.18); z-index: 2; }
@@ -79,6 +83,8 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .places ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; columns: 16rem; column-gap: var(--space-3); }
   .places li { display: flex; justify-content: space-between; gap: var(--space-1); border-block-end: 1px solid var(--color-grout); padding-block: 0.4rem; break-inside: avoid; }
   .places li span { color: var(--color-ink-soft); font-size: 0.9rem; white-space: nowrap; }
+  .note { max-width: 62rem; margin: var(--space-3) auto; padding-inline: var(--space-3); color: var(--color-ink-soft); }
+  .note a { color: var(--color-accent); text-decoration: underline; }
   .nojs { padding: var(--space-3); }
 
   @media (max-width: 40rem) {

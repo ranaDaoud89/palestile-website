@@ -82,7 +82,8 @@
     "lat": 31.7848998,
     "lng": 35.2288989,
     "category": "house",
-    "address": "Nablus Rd 19, Jerusalem"
+    "address": "Nablus Rd 19, Jerusalem",
+    "pageSlug": "بيت-عائلة-الشخشير"
   },
   {
     "id": "19",
@@ -132,7 +133,8 @@
     "title": "الفنان عبد القادر بصلات",
     "lat": 31.913121499567055,
     "lng": 35.16532048740537,
-    "category": "artist"
+    "category": "artist",
+    "pageSlug": "عبود"
   },
   {
     "id": "26",
@@ -157,7 +159,8 @@
     "lat": 31.9005777,
     "lng": 35.9758391,
     "category": "factory",
-    "address": "Al-Hassad Street, Amman, Jordan"
+    "address": "Al-Hassad Street, Amman, Jordan",
+    "pageSlug": "مصنع-العتيق-الاردن"
   },
   {
     "id": "32",
@@ -259,7 +262,8 @@
     "lat": 31.9629771,
     "lng": 35.18345,
     "category": "house",
-    "address": "متحف فلسطين، Birzeit"
+    "address": "متحف فلسطين، Birzeit",
+    "pageSlug": "أرشيف-متحف-فلسطين"
   },
   {
     "id": "45",
@@ -276,7 +280,8 @@
     "lat": 31.9539525,
     "lng": 35.930683,
     "category": "house",
-    "address": "Nadim Al-Mallah St 13, Amman, Jordan"
+    "address": "Nadim Al-Mallah St 13, Amman, Jordan",
+    "externalUrl": "https://daratalfunun.org/"
   },
   {
     "id": "47",
@@ -284,7 +289,8 @@
     "lat": 31.9534337,
     "lng": 35.9282566,
     "category": "house",
-    "address": "Dirar Ben Al-Azwar St. 3, Amman, Jordan"
+    "address": "Dirar Ben Al-Azwar St. 3, Amman, Jordan",
+    "externalUrl": "https://daralanda.com/"
   },
   {
     "id": "48",
@@ -292,7 +298,8 @@
     "lat": 31.9494648,
     "lng": 35.9322044,
     "category": "house",
-    "address": "Othman Ben Affan St. 9, Amman, Jordan"
+    "address": "Othman Ben Affan St. 9, Amman, Jordan",
+    "externalUrl": "https://maps.app.goo.gl/WFazLzp8Sd1dd7AM6"
   },
   {
     "id": "49",
@@ -300,7 +307,8 @@
     "lat": 31.9558041,
     "lng": 35.9194235,
     "category": "house",
-    "address": "الربض، Amman, Jordan"
+    "address": "الربض، Amman, Jordan",
+    "externalUrl": "https://maps.app.goo.gl/7HEEpvkBDErmCxZh6"
   },
   {
     "id": "50",
@@ -308,7 +316,8 @@
     "lat": 31.9507754,
     "lng": 35.9318721,
     "category": "house",
-    "address": "Othman Ben Affan St. 30, Amman, Jordan"
+    "address": "Othman Ben Affan St. 30, Amman, Jordan",
+    "externalUrl": "https://www.mmagfoundation.org/en"
   },
   {
     "id": "51",
@@ -316,7 +325,8 @@
     "lat": 31.9501472,
     "lng": 35.93175859999999,
     "category": "house",
-    "address": "Rainbow St. 8b, Amman, Jordan"
+    "address": "Rainbow St. 8b, Amman, Jordan",
+    "externalUrl": "https://trinitae.com/"
   },
   {
     "id": "52",
@@ -324,7 +334,8 @@
     "lat": 31.9561868,
     "lng": 35.9275163,
     "category": "house",
-    "address": "Al-Baouneyah St. 11, Amman, Jordan"
+    "address": "Al-Baouneyah St. 11, Amman, Jordan",
+    "externalUrl": "https://daratalfunun.org/"
   },
   {
     "id": "53",
@@ -347,7 +358,8 @@
     "lat": 31.9543892,
     "lng": 35.927641,
     "category": "house",
-    "address": "Hafedh Ibrahim St. 27, Amman, Jordan"
+    "address": "Hafedh Ibrahim St. 27, Amman, Jordan",
+    "externalUrl": "https://daratalfunun.org/"
   },
   {
     "id": "56",
@@ -355,7 +367,8 @@
     "lat": 31.9526507,
     "lng": 35.9321256,
     "category": "house",
-    "address": "5 Al Kalha stairs, K. Hussein St., Amman, Jordan"
+    "address": "5 Al Kalha stairs, K. Hussein St., Amman, Jordan",
+    "externalUrl": "https://maps.app.goo.gl/wnZmCotqEK22qiqc8"
   },
   {
     "id": "98",
@@ -379,7 +392,8 @@
     "lat": 32.699635,
     "lng": 35.303546,
     "category": "cultural",
-    "address": "Nazareth"
+    "address": "Nazareth",
+    "externalUrl": "https://www.instagram.com/reel/DKM741dsw2u/"
   },
   {
     "id": "104",
@@ -387,7 +401,8 @@
     "lat": 32.2668407,
     "lng": 35.0096545,
     "category": "cultural",
-    "address": "الطيبة"
+    "address": "الطيبة",
+    "externalUrl": "https://www.instagram.com/p/DYuVMgLDaLa/?img_index=1"
   },
   {
     "id": "105",
@@ -404,7 +419,8 @@
     "lat": 31.9543786,
     "lng": 35.9105776,
     "category": "cultural",
-    "address": "Amman, Jordan"
+    "address": "Amman, Jordan",
+    "externalUrl": "https://www.instagram.com/p/Dbbur8_sNC-/"
   },
   {
     "id": "108",

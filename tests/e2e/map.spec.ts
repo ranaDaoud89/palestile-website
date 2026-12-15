@@ -23,8 +23,12 @@ test('map shows every marker, filters by category and opens a card', async ({ pa
   await expect(card).toBeVisible();
   await expect(card.getByRole('link', { name: 'اقرأ المزيد' })).toBeVisible();
 
-  // a marker without a page shows a card but no link
+  // a marker with only an outside website links out
   await page.locator('.pin[aria-label="دارة الفنون"]').first().focus();
   await page.keyboard.press('Enter');
-  await expect(card.getByRole('link', { name: 'اقرأ المزيد' })).toBeHidden();
+  await expect(card.getByRole('link', { name: 'الموقع الخارجي' })).toHaveAttribute('href', 'https://daratalfunun.org/');
+  // a marker without any link shows a card but no link
+  await page.locator('.pin[aria-label="Red\'s"]').first().focus();
+  await page.keyboard.press('Enter');
+  await expect(card.locator('[data-link]')).toBeHidden();
 });

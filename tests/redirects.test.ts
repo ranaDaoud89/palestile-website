@@ -18,6 +18,21 @@ describe('old URLs', () => {
   });
 });
 
+describe('404 and extra redirects', () => {
+  it('builds a 404 page', () => expect(existsSync('dist/404.html')).toBe(true));
+  it('redirects WordPress slug aliases to the -2 pages', () => {
+    expect(redirects).toMatch(/^\/ماي-مراد\/ \/ماي-مراد-2\/ 301$/m);
+    expect(redirects).toMatch(/^\/مصنع-اصلان\/ \/مصنع-اصلان-2\/ 301$/m);
+  });
+});
+
+describe('videos', () => {
+  it('no page still depends on WordPress video hosting', () => {
+    for (const f of ['444', '2599']) expect(readFileSync(`src/content/pages/${f}.md`, 'utf8')).not.toMatch(/videopress|videos\.files\.wordpress/);
+    expect(existsSync('public/uploads/videos/sofi.mp4') && existsSync('public/uploads/videos/mosque.mp4')).toBe(true);
+  });
+});
+
 describe('/palestine-map/', () => {
   const html = existsSync('dist/palestine-map/index.html') ? readFileSync('dist/palestine-map/index.html', 'utf8') : '';
   const img = /<img[^>]*>/.exec(html)?.[0] ?? '';
