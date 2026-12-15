@@ -6,3 +6,4 @@ test-results/
 playwright-report/
 palestile-website/
 public/vendor/
+.DS_Store
