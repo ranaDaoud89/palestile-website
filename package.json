@@ -9,9 +9,16 @@
     "test": "astro build && vitest run"
   },
   "devDependencies": {
-    "astro": "^5.18.2",
+    "@types/he": "^1.2.3",
+    "@types/turndown": "^5.0.6",
+    "astro": "^7.5.2",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "he": "^1.2.0",
+    "sharp": "^0.35.6",
+    "turndown": "^7.2.5"
   }
 }
