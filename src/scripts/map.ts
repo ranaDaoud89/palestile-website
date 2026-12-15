@@ -23,6 +23,9 @@ function hasWebGL() {
 
 function showCard(m: Marker) {
   const f = markerToFeature(m).properties;
+  const photo = card.querySelector<HTMLImageElement>('[data-photo]')!;
+  photo.hidden = !m.image;
+  if (m.image) photo.src = m.image;
   card.querySelector('[data-title]')!.textContent = m.title;
   card.querySelector('[data-category]')!.textContent = LABELS[m.category];
   const addr = card.querySelector<HTMLElement>('[data-address]')!;
@@ -54,7 +57,7 @@ async function start() {
   inView.forEach((m) => bounds.extend([m.lng, m.lat]));
 
   const map = new maplibregl.Map({ container: canvas, style, bounds, fitBoundsOptions: { padding: 60 }, attributionControl: { compact: true } });
-  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left');
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
   const hiddenKinds = new Set<string>();
   let selectedId: string | null = null;
@@ -108,6 +111,9 @@ async function start() {
   const close = () => { card.hidden = true; selectedId = null; render(); };
   map.on('zoomend', render);
   render();
+  const fromHash = /^#place-(.+)$/.exec(location.hash);
+  const linked = fromHash && markers.find((m) => m.id === fromHash[1]);
+  if (linked) map.once('load', () => select(linked)); // arrived from a place page's "see it on the map" link
 
   document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {

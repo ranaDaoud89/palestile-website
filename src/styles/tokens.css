@@ -8,6 +8,8 @@
   --color-accent-ink: #f6efe1;/* text on red */
   --color-accent-deep: #8f0f16;/* hover on red */
   --color-warm: #ee8a2e;      /* rose orange, fills only */
+  --color-warm-light: #f59a46;/* hover on orange */
+  --color-ink-lift: #2a2219;  /* hover on black */
   --color-grout: rgb(21 17 13 / 0.22);
 
   --font-display: 'Kufam Variable', 'Noto Kufi Arabic', system-ui, sans-serif;

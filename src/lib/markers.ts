@@ -9,6 +9,7 @@ export type Marker = {
   address?: string;
   pageSlug?: string;
   externalUrl?: string;
+  image?: string; // first photo of the linked page; filled in at build time for the map card
 };
 
 const TASHKEEL = /[ً-ٰٟـ]/g;
@@ -59,4 +60,11 @@ export function parseMarkerLink(html: string | undefined, isPage: (slug: string)
     return { externalUrl: url.href };
   }
   return {};
+}
+
+/** The address as shown in the Arabic UI: only the comma-separated parts that contain Arabic. Latin-only addresses are dropped rather than shown untranslated. */
+export function arabicAddress(a: string | undefined): string | undefined {
+  if (!a) return undefined;
+  const parts = a.split(/[,،]/).map((p) => p.trim()).filter((p) => /[؀-ۿ]/.test(p));
+  return parts.length ? parts.join('، ') : undefined;
 }

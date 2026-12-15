@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-12-15T23:12:52.657Z",
         "reason": "assistant decision, not user confirmed: cream #e7e0d1 is the glaze color of the original home-page rose tile (brand asset, PRODUCT.md and DESIGN.md), and this file only documents the site's palette"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/pages/map.astro"
+        ],
+        "createdAt": "2026-12-15T23:53:08.237Z",
+        "reason": "map card photo placeholder: the img stays hidden and src is set by src/scripts/map.ts only when a marker has an image (assistant decision from code, not user confirmed)"
       }
     ]
   }
