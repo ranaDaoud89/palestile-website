@@ -38,6 +38,16 @@ async function main() {
     pageSlug:
       pages.find((p) => p.id === OVERRIDES[String(r.title).replace(/\s+/g, ' ').trim()])?.slug ?? matchPage(r.title, pages),
   }));
+  // the WP Google Maps data holds every place twice (same title and coordinates): keep the first
+  const seen = new Set<string>();
+  const unique = markers.filter((m) => {
+    const k = `${m.title}|${m.lat}|${m.lng}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  markers.length = 0;
+  markers.push(...unique);
   await mkdir('src/data', { recursive: true });
   await writeFile('src/data/markers.json', JSON.stringify(markers, null, 2) + '\n');
 

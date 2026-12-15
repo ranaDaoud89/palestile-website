@@ -1,0 +1,89 @@
+---
+import Base from '../layouts/Base.astro';
+import markers from '../data/markers.json';
+
+const labels = { house: 'بيوت', artist: 'فنانون', factory: 'مصانع', cultural: 'نشاطات ثقافية' } as const;
+const kinds = Object.keys(labels) as (keyof typeof labels)[];
+---
+<Base title="الخريطة | PALESTILE">
+  <div class="map-root" data-map-root>
+    <div class="map-canvas" data-canvas></div>
+
+    <div class="filters" role="group" aria-label="تصفية الأماكن">
+      {kinds.map((k) => (
+        <button type="button" data-filter={k} aria-pressed="true">
+          <img src={`/icons/${k}.png`} alt="" width="28" height="28" />
+          <span>{labels[k]}</span>
+          <b>{markers.filter((m) => m.category === k).length}</b>
+        </button>
+      ))}
+    </div>
+
+    <aside class="card" data-card hidden tabindex="-1" aria-live="polite">
+      <button type="button" class="close" data-close aria-label="إغلاق">×</button>
+      <h2 data-title></h2>
+      <p class="cat" data-category></p>
+      <p data-address></p>
+      <a class="more" data-link hidden href="#">اقرأ المزيد</a>
+    </aside>
+
+    <noscript><p class="nojs">الخريطة تحتاج JavaScript. قائمة الأماكن أدناه.</p></noscript>
+  </div>
+
+  <details class="places" data-places>
+    <summary>قائمة الأماكن ({markers.length})</summary>
+    <ul>
+      {markers.map((m) => (
+        <li>
+          <a data-place={m.id} href={m.pageSlug ? `/${m.pageSlug}/` : '#'}>{m.title}</a>
+          <span>{labels[m.category]}</span>
+        </li>
+      ))}
+    </ul>
+  </details>
+
+  <script type="application/json" id="markers-data" set:html={JSON.stringify(markers)} />
+  <script>
+    import '../scripts/map';
+  </script>
+</Base>
+
+<style is:global>
+  .map-root { position: relative; height: calc(100svh - 4.75rem); min-height: 34rem; border-bottom: 1px solid var(--color-ink); background: var(--color-bg); }
+  .map-canvas { position: absolute; inset: 0; }
+  .map-root.no-gl .map-canvas { display: none; }
+  .map-root.no-gl::after { content: 'متصفحك لا يدعم الخريطة التفاعلية. استخدمي قائمة الأماكن أدناه.'; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.25rem; padding: var(--space-3); text-align: center; }
+
+  .pin { background: none; border: 0; padding: 0; cursor: pointer; line-height: 0; transition: transform 0.2s var(--ease-out); }
+  .pin:hover, .pin:focus-visible { transform: scale(1.18); z-index: 2; }
+  .pin[hidden] { display: none; }
+
+  .filters { position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); display: flex; gap: 0; background: var(--color-surface); border: 1px solid var(--color-ink); z-index: 2; flex-wrap: wrap; max-width: calc(100% - 2rem); }
+  .filters button { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; font: inherit; font-family: var(--font-display); font-weight: 600; background: transparent; color: var(--color-ink); border: 0; border-inline-start: 1px solid var(--color-ink); cursor: pointer; }
+  .filters button:first-child { border-inline-start: 0; }
+  .filters button[aria-pressed='false'] { opacity: 0.45; text-decoration: line-through; }
+  .filters button:hover { background: var(--color-warm); }
+  .filters b { font-variant-numeric: tabular-nums; }
+
+  .card { position: absolute; inset-block-end: var(--space-2); inset-inline-end: var(--space-2); width: min(24rem, calc(100% - 2rem)); background: var(--color-surface); border: 1px solid var(--color-ink); padding: var(--space-3); z-index: 3; box-shadow: 0 1.25rem 2.5rem -1rem rgb(21 17 13 / 0.5); }
+  .card[hidden] { display: none; }
+  .card h2 { font-size: 1.6rem; padding-inline-end: 2rem; }
+  .card .cat { color: var(--color-ink-soft); margin: 0.25rem 0 var(--space-1); }
+  .card .close { position: absolute; inset-block-start: 0.5rem; inset-inline-start: 0.5rem; width: 2.25rem; height: 2.25rem; font-size: 1.5rem; line-height: 1; background: transparent; border: 1px solid var(--color-ink); cursor: pointer; color: var(--color-ink); }
+  .card .more { display: inline-block; margin-top: var(--space-1); padding: 0.5rem 1.1rem; background: var(--color-accent); color: var(--color-accent-ink); font-family: var(--font-display); font-weight: 700; text-decoration: none; border: 1px solid var(--color-ink); }
+  .card .more:hover { background: #8f0f16; }
+  .card .more[hidden] { display: none; }
+
+  .places { padding: var(--space-3); }
+  .places summary { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; cursor: pointer; }
+  .places ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; columns: 16rem; column-gap: var(--space-3); }
+  .places li { display: flex; justify-content: space-between; gap: var(--space-1); border-block-end: 1px solid var(--color-grout); padding-block: 0.4rem; break-inside: avoid; }
+  .places li span { color: var(--color-ink-soft); font-size: 0.9rem; white-space: nowrap; }
+  .nojs { padding: var(--space-3); }
+
+  @media (max-width: 40rem) {
+    .map-root { height: calc(100svh - 6.5rem); }
+    .filters button { padding: 0.4rem 0.6rem; font-size: 0.9rem; }
+    .filters button span { display: none; }
+  }
+</style>

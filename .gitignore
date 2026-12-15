@@ -5,3 +5,4 @@ dist/
 test-results/
 playwright-report/
 palestile-website/
+public/vendor/

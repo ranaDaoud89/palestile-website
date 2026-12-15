@@ -41,9 +41,12 @@ describe('cleanAddress', () => {
 
 describe('markers.json', () => {
   const markers: Marker[] = JSON.parse(readFileSync('src/data/markers.json', 'utf8'));
-  it('has 94 markers in 4 categories', () => {
-    expect(markers).toHaveLength(94);
+  it('has markers in all 4 categories', () => {
     expect(new Set(markers.map((m) => m.category)).size).toBe(4);
+  });
+  it('has no duplicate place (same title and coordinates)', () => {
+    const keys = markers.map((m) => `${m.title}|${m.lat}|${m.lng}`);
+    expect(new Set(keys).size).toBe(keys.length);
   });
   it('has no address mentioning Israel and valid coordinates', () => {
     for (const m of markers) {

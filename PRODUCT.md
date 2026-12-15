@@ -25,7 +25,7 @@ A Palestinian-run, Arabic-first archive that documents the tiles through places 
 ## Capabilities and Constraints
 
 - Arabic only for now (RTL); English may come later.
-- 94 map markers in four categories: house (بيت), artist (فنان), factory (مصنع), cultural activity (نشاط ثقافي).
+- 50 unique map markers (WordPress stored 94 records, each place twice) in four categories: house (بيت), artist (فنان), factory (مصنع), cultural activity (نشاط ثقافي).
 - 43 pages, 61 archive articles, images already migrated to /uploads.
 - Static site; content edited through Claude Code, no CMS at launch.
 
