@@ -27,3 +27,8 @@ const shown = date ? new Date(date).toLocaleDateString('ar', { year: 'numeric', 
   .prose iframe { width: 100%; border: 1px solid var(--color-ink); }
   .prose blockquote { margin-inline: 0; padding-inline: var(--space-3); border-inline-start: 1px solid var(--color-ink); font-family: var(--font-display); }
 </style>
+
+<style is:global>
+  .prose video { display: block; width: 100%; max-width: 100%; height: auto; max-height: 80svh; background: var(--color-ink); }
+  .prose iframe { aspect-ratio: 16 / 9; height: auto; }
+</style>

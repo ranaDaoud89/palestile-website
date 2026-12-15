@@ -37,12 +37,17 @@ function showCard(m: Marker) {
   card.focus();
 }
 
+function fallback() { root.classList.add('no-gl'); if (list) list.open = true; }
+
 async function start() {
   if (!hasWebGL()) { root.classList.add('no-gl'); if (list) list.open = true; return; }
 
   maplibregl.setWorkerUrl('/vendor/maplibre/maplibre-gl-worker.mjs');
   maplibregl.setRTLTextPlugin('/vendor/mapbox-gl-rtl-text.js', true);
-  const style = themeStyle(await (await fetch(STYLE_URL)).json());
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 8000);
+  const style = themeStyle(await (await fetch(STYLE_URL, { signal: ctl.signal })).json());
+  clearTimeout(timer);
   const inView = markers.filter((m) => m.lat > 29 && m.lat < 34 && m.lng > 33.5 && m.lng < 36.5);
   const bounds = new maplibregl.LngLatBounds();
   inView.forEach((m) => bounds.extend([m.lng, m.lat]));
@@ -76,6 +81,8 @@ async function start() {
   document.querySelectorAll<HTMLElement>('[data-place]').forEach((a) => {
     a.addEventListener('click', (e) => { const m = markers.find((x) => x.id === a.dataset.place); if (m) { e.preventDefault(); select(m); } });
   });
-  card.querySelector('[data-close]')!.addEventListener('click', () => { card.hidden = true; });
+  const close = () => { card.hidden = true; };
+  card.querySelector('[data-close]')!.addEventListener('click', close);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !card.hidden) close(); });
 }
-start();
+start().catch(fallback); // style fetch failed, timed out, or MapLibre threw: show the places list instead of an empty box

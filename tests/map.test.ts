@@ -55,3 +55,15 @@ describe('marker pages', () => {
     }
   });
 });
+
+import { readFileSync as rf } from 'node:fs';
+describe('map page', () => {
+  const html = rf('dist/map/index.html', 'utf8');
+  it('keeps the identity note and the link to the historical map', () => {
+    expect(html).toContain('لا تعبّر عن هويّتنا');
+    expect(html).toContain('href="/palestine-map/"');
+  });
+  it('names every filter button for screen readers', () => {
+    expect((html.match(/data-filter="[a-z]+"[^>]*aria-label="/g) ?? []).length).toBe(4);
+  });
+});
