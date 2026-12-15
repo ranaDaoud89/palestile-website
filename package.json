@@ -1,0 +1,17 @@
+{
+  "name": "palestile-website",
+  "type": "module",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "test": "astro build && vitest run"
+  },
+  "devDependencies": {
+    "astro": "^5.18.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
