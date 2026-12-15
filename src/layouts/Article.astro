@@ -11,6 +11,7 @@ const shown = date ? new Date(date).toLocaleDateString('ar', { year: 'numeric', 
       {shown && <time datetime={date}>{shown}</time>}
     </header>
     <div class="prose"><slot /></div>
+    <slot name="after" />
   </article>
 </Base>
 
