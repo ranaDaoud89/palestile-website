@@ -2,6 +2,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { themeStyle } from '../lib/map-style';
 import { markerToFeature } from '../lib/map-features';
+import { clusterMarkers, type Cluster } from '../lib/map-cluster';
 import type { Marker } from '../lib/markers';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
@@ -55,9 +56,11 @@ async function start() {
   const map = new maplibregl.Map({ container: canvas, style, bounds, fitBoundsOptions: { padding: 60 }, attributionControl: { compact: true } });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left');
 
-  const pins = new Map<string, HTMLButtonElement>();
-  const select = (m: Marker) => { showCard(m); map.flyTo({ center: [m.lng, m.lat], zoom: Math.max(map.getZoom(), 12), speed: 0.9 }); };
-  for (const m of markers) {
+  const hiddenKinds = new Set<string>();
+  let selectedId: string | null = null;
+  const shown = new Map<string, maplibregl.Marker>();
+
+  const makePin = (m: Marker) => {
     const b = document.createElement('button');
     b.className = 'pin';
     b.type = 'button';
@@ -67,21 +70,58 @@ async function start() {
     img.src = `/icons/${m.category}.png`; img.alt = ''; img.width = 40; img.height = 40;
     b.append(img);
     b.addEventListener('click', () => select(m));
-    pins.set(m.id, b);
-    new maplibregl.Marker({ element: b, anchor: 'bottom' }).setLngLat([m.lng, m.lat]).addTo(map);
+    return b;
+  };
+  const makeCluster = (c: Cluster) => {
+    const b = document.createElement('button');
+    b.className = 'cluster';
+    b.type = 'button';
+    b.textContent = String(c.members.length);
+    b.setAttribute('aria-label', `${c.members.length} أماكن متقاربة، اضغط للتكبير`);
+    b.addEventListener('click', () => {
+      const bb = new maplibregl.LngLatBounds();
+      c.members.forEach((m) => bb.extend([m.lng, m.lat]));
+      map.fitBounds(bb, { padding: 90, maxZoom: 16 });
+    });
+    return b;
+  };
+
+  function render() {
+    const visible = markers.filter((m) => !hiddenKinds.has(m.category));
+    const next = clusterMarkers(visible, map.getZoom());
+    const keep = new Set(next.map((c) => c.key));
+    for (const [k, mk] of shown) if (!keep.has(k)) { mk.remove(); shown.delete(k); }
+    for (const c of next) {
+      if (shown.has(c.key)) continue;
+      const el = c.members.length === 1 ? makePin(c.members[0]) : makeCluster(c);
+      shown.set(c.key, new maplibregl.Marker({ element: el, anchor: c.members.length === 1 ? 'bottom' : 'center' }).setLngLat([c.lng, c.lat]).addTo(map));
+    }
+    for (const [k, mk] of shown) mk.getElement().classList.toggle('is-selected', selectedId !== null && k === `m${selectedId}`);
   }
+
+  const select = (m: Marker) => {
+    selectedId = m.id;
+    showCard(m);
+    map.flyTo({ center: [m.lng, m.lat], zoom: Math.max(map.getZoom(), 15), speed: 0.9 });
+    render();
+  };
+  const close = () => { card.hidden = true; selectedId = null; render(); };
+  map.on('zoomend', render);
+  render();
 
   document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const on = btn.getAttribute('aria-pressed') !== 'true';
       btn.setAttribute('aria-pressed', String(on));
-      for (const m of markers) if (m.category === btn.dataset.filter) pins.get(m.id)!.hidden = !on;
+      if (on) hiddenKinds.delete(btn.dataset.filter!); else hiddenKinds.add(btn.dataset.filter!);
+      const open = markers.find((m) => m.id === selectedId);
+      if (open && hiddenKinds.has(open.category)) { card.hidden = true; selectedId = null; }
+      render();
     });
   });
   document.querySelectorAll<HTMLElement>('[data-place]').forEach((a) => {
     a.addEventListener('click', (e) => { const m = markers.find((x) => x.id === a.dataset.place); if (m) { e.preventDefault(); select(m); } });
   });
-  const close = () => { card.hidden = true; };
   card.querySelector('[data-close]')!.addEventListener('click', close);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !card.hidden) close(); });
 }

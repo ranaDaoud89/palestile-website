@@ -6,6 +6,7 @@
   --color-ink-soft: #4a4136;  /* secondary text on glaze, 8:1 */
   --color-accent: #b3141c;    /* rose red, links and map field */
   --color-accent-ink: #f6efe1;/* text on red */
+  --color-accent-deep: #8f0f16;/* hover on red */
   --color-warm: #ee8a2e;      /* rose orange, fills only */
   --color-grout: rgb(21 17 13 / 0.22);
 
