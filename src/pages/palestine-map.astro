@@ -1,0 +1,16 @@
+---
+import Article from '../layouts/Article.astro';
+const base = '/uploads/2026/02/palestine_map';
+---
+<Article title="الخريطة التاريخية">
+  <p><a href={`${base}-full.webp`}>افتحي الخريطة بالدقة الكاملة</a></p>
+  <img
+    src={`${base}-960.webp`}
+    srcset={`${base}-480.webp 480w, ${base}-960.webp 960w, ${base}-1920.webp 1920w`}
+    sizes="(max-width: 62rem) 100vw, 62rem"
+    alt="الخريطة التاريخية لفلسطين"
+    width="960"
+    height="3013"
+    loading="lazy"
+  />
+</Article>
