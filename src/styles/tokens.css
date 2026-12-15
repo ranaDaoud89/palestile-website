@@ -1,0 +1,23 @@
+/* PALESTILE design tokens: the palette is taken from the rose tile on the original home page. */
+:root {
+  --color-bg: #e7e0d1;        /* tile glaze */
+  --color-surface: #f1ebdd;   /* lighter glaze for panels */
+  --color-ink: #15110d;       /* leaf black */
+  --color-ink-soft: #4a4136;  /* secondary text on glaze, 8:1 */
+  --color-accent: #b3141c;    /* rose red, links and map field */
+  --color-accent-ink: #f6efe1;/* text on red */
+  --color-warm: #ee8a2e;      /* rose orange, fills only */
+  --color-grout: rgb(21 17 13 / 0.22);
+
+  --font-display: 'Kufam Variable', 'Noto Kufi Arabic', system-ui, sans-serif;
+  --font-body: 'Readex Pro Variable', system-ui, sans-serif;
+
+  --tile: clamp(64px, 11vw, 148px); /* one floor tile; layouts snap to multiples of it */
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.75rem;
+  --space-4: 3rem;
+  --space-5: 5rem;
+  --measure: 66ch;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}

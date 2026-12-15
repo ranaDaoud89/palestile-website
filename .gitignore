@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.superpowers/
+test-results/
+playwright-report/
+palestile-website/
+public/vendor/
+.DS_Store

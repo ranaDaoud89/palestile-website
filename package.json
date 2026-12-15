@@ -1,0 +1,30 @@
+{
+  "name": "palestile-website",
+  "type": "module",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "node scripts/copy-vendor.mjs && astro dev",
+    "build": "node scripts/copy-vendor.mjs && astro build",
+    "test": "node scripts/copy-vendor.mjs && astro build && vitest run",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@mapbox/mapbox-gl-rtl-text": "^0.3.0",
+    "@playwright/test": "^1.66.0",
+    "@types/he": "^1.2.3",
+    "@types/turndown": "^5.0.6",
+    "astro": "^5.18.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "@fontsource-variable/kufam": "^5.3.1",
+    "@fontsource-variable/readex-pro": "^5.3.1",
+    "he": "^1.2.0",
+    "maplibre-gl": "^6.22.0",
+    "sharp": "^0.35.6",
+    "turndown": "^7.2.5"
+  }
+}
