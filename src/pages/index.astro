@@ -1,11 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
-import { getCollection, getEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
+import { pageByWpId } from '../lib/content';
 import markers from '../data/markers.json';
 
 const posts = (await getCollection('posts')).sort((a, b) => b.data.date.localeCompare(a.data.date));
 const latest = posts.slice(0, 4);
-const about = await getEntry('pages', '1');
+const about = await pageByWpId(1);
 const team = [...(about?.body ?? '').matchAll(/^\*\*(.+?)\*\*$/gm)].map((m) => m[1]);
 const labels = { house: 'بيوت', artist: 'فنانون', factory: 'مصانع', cultural: 'نشاطات ثقافية' } as const;
 const counts = (Object.keys(labels) as (keyof typeof labels)[]).map((k) => ({

@@ -26,3 +26,7 @@ export function toWebpPaths(md: string): string {
 export function listLocalMedia(md: string): string[] {
   return [...new Set(md.match(/\/uploads\/[^\s"'<>)]+/g) ?? [])];
 }
+
+export function rewriteInternalLinks(html: string): string {
+  return html.replace(/https?:\/\/(?:www\.)?palestile\.com\//g, '/');
+}

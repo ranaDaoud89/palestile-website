@@ -1,0 +1,29 @@
+---
+import Base from './Base.astro';
+interface Props { title: string; date?: string; description?: string }
+const { title, date, description } = Astro.props;
+const shown = date ? new Date(date).toLocaleDateString('ar', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+---
+<Base title={`${title} | PALESTILE`} description={description}>
+  <article class="article">
+    <header class="article-head">
+      <h1>{title}</h1>
+      {shown && <time datetime={date}>{shown}</time>}
+    </header>
+    <div class="prose"><slot /></div>
+  </article>
+</Base>
+
+<style is:global>
+  .article { padding: var(--space-4) var(--space-3) var(--space-5); max-width: 62rem; margin-inline: auto; }
+  .article-head { border-bottom: 1px solid var(--color-ink); padding-bottom: var(--space-3); margin-bottom: var(--space-4); }
+  .article-head h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
+  .article-head time { display: block; margin-top: var(--space-1); color: var(--color-ink-soft); }
+  .prose > * + * { margin-top: var(--space-2); }
+  .prose h2, .prose h3 { margin-top: var(--space-4); }
+  .prose img { width: 100%; max-width: 100%; border: 1px solid var(--color-grout); }
+  .prose ul:has(img), .prose ol:has(img) { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--space-2); }
+  .prose li p { margin: 0; }
+  .prose iframe { width: 100%; border: 1px solid var(--color-ink); }
+  .prose blockquote { margin-inline: 0; padding-inline: var(--space-3); border-inline-start: 1px solid var(--color-ink); font-family: var(--font-display); }
+</style>

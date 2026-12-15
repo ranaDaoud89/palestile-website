@@ -1,0 +1,25 @@
+---
+import { getCollection, render } from 'astro:content';
+import Article from '../layouts/Article.astro';
+import { archiveImages } from '../lib/archive-images';
+
+// Every migrated page and post is served at its original WordPress path.
+// Page 24 (/map/) and page 66 (/أرشيف/) have dedicated routes.
+export async function getStaticPaths() {
+  const DEDICATED = new Set([24, 66]);
+  const pages = (await getCollection('pages')).filter((e) => !DEDICATED.has(e.data.wpId));
+  const posts = await getCollection('posts');
+  return [...pages.map((e) => ({ e, kind: 'page' })), ...posts.map((e) => ({ e, kind: 'post' }))].map(({ e, kind }) => ({
+    params: { slug: e.data.oldPath.replace(/^\/|\/$/g, '') },
+    props: { entry: e, kind },
+  }));
+}
+
+const { entry, kind } = Astro.props;
+const { Content } = await render(entry);
+const cover = kind === 'post' ? (await archiveImages()).get(entry.data.oldPath) : undefined;
+---
+<Article title={entry.data.title} date={kind === 'post' ? entry.data.date : undefined}>
+  {cover && <img src={cover} alt={entry.data.title} />}
+  <Content />
+</Article>

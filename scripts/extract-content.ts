@@ -2,7 +2,7 @@ import { mkdir, writeFile, access } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import he from 'he';
 import sharp from 'sharp';
-import { htmlToMarkdown, rewriteMediaUrls, toWebpPaths, listLocalMedia } from '../src/lib/wp-html';
+import { htmlToMarkdown, rewriteMediaUrls, toWebpPaths, listLocalMedia, rewriteInternalLinks } from '../src/lib/wp-html';
 
 const API = 'https://public-api.wordpress.com/wp/v2/sites/palestile.com';
 const ARCHIVE_CAT = 1398;
@@ -72,7 +72,7 @@ async function main() {
         '---',
         '',
       ].join('\n');
-      const body = toWebpPaths(htmlToMarkdown(html));
+      const body = toWebpPaths(htmlToMarkdown(rewriteInternalLinks(html)));
       listLocalMedia(body).forEach((m) => allMedia.add(m));
       await writeFile(`src/content/${kind}/${it.id}.md`, fm + body + '\n');
     }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { htmlToMarkdown, rewriteMediaUrls, toWebpPaths, listLocalMedia } from '../src/lib/wp-html';
+import { htmlToMarkdown, rewriteMediaUrls, toWebpPaths, listLocalMedia, rewriteInternalLinks } from '../src/lib/wp-html';
 
 describe('rewriteMediaUrls', () => {
   it('maps WordPress upload URLs to local /uploads and lists originals', () => {
@@ -41,5 +41,12 @@ describe('toWebpPaths / listLocalMedia', () => {
   it('lists the local upload paths used in a markdown body once each', () => {
     const md = '![](/uploads/a/b.jpg) ![](/uploads/a/b.jpg) ![](/uploads/c.png)';
     expect(listLocalMedia(md)).toEqual(['/uploads/a/b.jpg', '/uploads/c.png']);
+  });
+});
+
+describe('rewriteInternalLinks', () => {
+  it('turns absolute palestile.com links into root-relative ones', () => {
+    const html = '<a href="https://palestile.com/2026/11/13/x/">a</a> <a href="https://other.com/p">b</a>';
+    expect(rewriteInternalLinks(html)).toBe('<a href="/2026/11/13/x/">a</a> <a href="https://other.com/p">b</a>');
   });
 });
