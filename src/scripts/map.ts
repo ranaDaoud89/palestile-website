@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { themeStyle } from '../lib/map-style';
 import { markerToFeature } from '../lib/map-features';
 import { clusterMarkers, type Cluster } from '../lib/map-cluster';
+import { searchMarkers } from '../lib/map-search';
 import type { Marker } from '../lib/markers';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
@@ -39,6 +40,64 @@ function showCard(m: Marker) {
   if (f.href) link.removeAttribute('target'); else { link.target = '_blank'; link.rel = 'noopener'; }
   card.hidden = false;
   card.focus();
+}
+
+function setupSearch(pick: (m: Marker) => void) {
+  const wrap = root.querySelector<HTMLElement>('[data-search-wrap]')!;
+  const input = wrap.querySelector<HTMLInputElement>('[data-search]')!;
+  const results = wrap.querySelector<HTMLUListElement>('[data-search-results]')!;
+  let found: Marker[] = [];
+  let active = -1;
+  wrap.hidden = false;
+
+  const setOpen = (open: boolean) => { results.hidden = !open; input.setAttribute('aria-expanded', String(open)); };
+  const highlight = (i: number) => {
+    active = i;
+    results.querySelectorAll('li[role="option"]').forEach((li, n) => li.setAttribute('aria-selected', String(n === i)));
+    if (i >= 0) input.setAttribute('aria-activedescendant', `sr-${found[i].id}`); else input.removeAttribute('aria-activedescendant');
+  };
+  const choose = (m: Marker) => { input.value = m.title; setOpen(false); input.blur(); pick(m); };
+  const draw = () => {
+    results.replaceChildren();
+    if (!input.value.trim()) { found = []; setOpen(false); return; }
+    found = searchMarkers(markers, input.value);
+    if (!found.length) {
+      const li = document.createElement('li');
+      li.className = 'empty'; li.textContent = 'ما لقينا مكان بهالاسم';
+      results.append(li);
+    }
+    for (const m of found) {
+      const li = document.createElement('li');
+      li.id = `sr-${m.id}`; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+      const img = document.createElement('img');
+      img.src = `/icons/${m.category}.png`; img.alt = ''; img.width = 24; img.height = 24;
+      const name = document.createElement('span'); name.textContent = m.title;
+      const kind = document.createElement('small'); kind.textContent = LABELS[m.category];
+      li.append(img, name, kind);
+      li.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus so the click lands
+      li.addEventListener('click', () => choose(m));
+      results.append(li);
+    }
+    setOpen(true);
+    highlight(-1);
+  };
+
+  input.addEventListener('input', draw);
+  input.addEventListener('focus', () => { if (input.value.trim()) draw(); });
+  input.addEventListener('blur', () => setOpen(false));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!found.length) return;
+      e.preventDefault();
+      setOpen(true);
+      highlight(e.key === 'ArrowDown' ? (active + 1) % found.length : (active - 1 + found.length) % found.length);
+    } else if (e.key === 'Enter') {
+      const m = found[active >= 0 ? active : 0];
+      if (m) { e.preventDefault(); choose(m); }
+    } else if (e.key === 'Escape' && !results.hidden) {
+      e.stopPropagation(); setOpen(false);
+    }
+  });
 }
 
 function fallback() { root.classList.add('no-gl'); if (list) list.open = true; }
@@ -127,6 +186,12 @@ async function start() {
   });
   document.querySelectorAll<HTMLElement>('[data-place]').forEach((a) => {
     a.addEventListener('click', (e) => { const m = markers.find((x) => x.id === a.dataset.place); if (m) { e.preventDefault(); select(m); } });
+  });
+  setupSearch((m) => {
+    // a place in a hidden category would show a card but no pin: switch its filter back on first
+    const btn = document.querySelector<HTMLButtonElement>(`[data-filter="${m.category}"]`);
+    if (btn && btn.getAttribute('aria-pressed') !== 'true') btn.click();
+    select(m);
   });
   card.querySelector('[data-close]')!.addEventListener('click', close);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !card.hidden) close(); });

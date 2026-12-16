@@ -41,3 +41,28 @@ test('map clusters nearby places, filters by category and opens a card', async (
   await page.locator('[data-places] [data-place]', { hasText: "Red's" }).first().click();
   await expect(card.locator('[data-link]')).toBeHidden();
 });
+
+test('search finds a place, opens its card, and re-enables a hidden category', async ({ page }) => {
+  await page.goto('/map/');
+  const input = page.getByRole('combobox', { name: /ابحث/ });
+  await expect(input).toBeVisible();
+
+  await input.fill('اصلان'); // hamza-insensitive
+  const option = page.getByRole('option', { name: /مصنع أصلان/ });
+  await expect(option).toBeVisible();
+  await option.click();
+  const card = page.locator('[data-card]');
+  await expect(card).toBeVisible();
+  await expect(card.locator('[data-title]')).toHaveText('مصنع أصلان');
+
+  // hide factories, then search for a factory: the filter comes back on and the pin is selected
+  await page.getByRole('button', { name: /مصانع/ }).click();
+  await input.fill('أصلان');
+  await input.press('Enter');
+  await expect(page.getByRole('button', { name: /مصانع/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.pin.is-selected')).toHaveCount(1);
+
+  // nothing matches: an explanatory row, no crash
+  await input.fill('zzzz');
+  await expect(page.locator('[data-search-results] .empty')).toBeVisible();
+});

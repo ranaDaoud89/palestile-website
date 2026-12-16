@@ -24,6 +24,12 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   <div class="map-root" data-map-root>
     <div class="map-canvas" data-canvas></div>
 
+    <div class="search" role="search" data-search-wrap hidden>
+      <label class="sr-only" for="map-search">ابحثي عن مكان على الخريطة</label>
+      <input id="map-search" type="search" data-search role="combobox" aria-expanded="false" aria-controls="map-search-results" aria-autocomplete="list" placeholder="ابحث عن مكان أو فنان أو مدينة" autocomplete="off" enterkeyhint="search" />
+      <ul id="map-search-results" class="search-results" role="listbox" aria-label="نتائج البحث" data-search-results hidden></ul>
+    </div>
+
     <div class="filters" role="group" aria-label="تصفية الأماكن">
       {kinds.map((k) => (
         <button type="button" data-filter={k} aria-pressed="true" aria-label={labels[k]}>
@@ -79,6 +85,25 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .map-root.no-gl .map-canvas { display: none; }
   .map-root.no-gl::after { content: 'متصفحك لا يدعم الخريطة التفاعلية. استخدم قائمة الأماكن أدناه.'; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.25rem; padding: var(--space-3); text-align: center; }
 
+  .map-root .maplibregl-ctrl-top-right { margin-block-start: 3.75rem; } /* clear of the search field */
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .search { position: absolute; inset-block-start: var(--space-2); inset-inline-start: var(--space-2); width: min(22rem, calc(100% - 2rem)); z-index: 4; }
+  .search[hidden] { display: none; }
+  .map-root.no-gl .search { display: none; }
+  .search input { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.9rem; font: inherit; font-size: 1rem; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-ink); border-radius: 0; appearance: none; }
+  .search input::placeholder { color: var(--color-ink-soft); opacity: 1; }
+  .search input::-webkit-search-cancel-button { cursor: pointer; }
+  .search input:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+  .search-results { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow: auto; background: var(--color-surface); border: 1px solid var(--color-ink); border-block-start: 0; box-shadow: 0 1.25rem 2.5rem -1rem rgb(21 17 13 / 0.5); }
+  .search-results[hidden] { display: none; }
+  .search-results li { display: flex; align-items: center; gap: var(--space-1); padding: 0.55rem 0.9rem; cursor: pointer; border-block-start: 1px solid var(--color-grout); }
+  .search-results li:first-child { border-block-start: 0; }
+  .search-results li img { flex: none; }
+  .search-results li small { margin-inline-start: auto; color: var(--color-ink-soft); white-space: nowrap; }
+  .search-results li[aria-selected='true'], .search-results li:hover { background: var(--color-green); }
+  .search-results li.empty { cursor: default; color: var(--color-ink-soft); }
+  .search-results li.empty:hover { background: transparent; }
+
   .pin { background: none; border: 0; padding: 0; cursor: pointer; line-height: 0; } /* maplibre owns this element's transform: animate the img instead */
   .pin img { transform-origin: 50% 100%; transition: transform 0.2s var(--ease-out); }
   .pin:hover img, .pin:focus-visible img { transform: scale(1.18); }
@@ -126,12 +151,13 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
 
   @media (max-width: 40rem) {
     .map-root { height: calc(100svh - 6.5rem); }
-    .filters { inset-inline: var(--space-1); max-width: none; display: grid; grid-template-columns: repeat(2, 1fr); }
+    .search { inset-inline: var(--space-1); inset-block-start: var(--space-1); width: auto; }
+    .filters { inset-block-start: 4rem; inset-inline: var(--space-1); max-width: none; display: grid; grid-template-columns: repeat(2, 1fr); }
     .filters button { min-height: 2.75rem; padding: 0.4rem 0.6rem; font-size: 0.9rem; border-inline-start: 0; border-block-start: 1px solid var(--color-ink); }
     .filters button:nth-child(-n+2) { border-block-start: 0; }
     .filters button:nth-child(even) { border-inline-start: 1px solid var(--color-ink); }
     .filters b { margin-inline-start: auto; }
-    .map-root .maplibregl-ctrl-top-right { margin-block-start: 7.25rem; }
+    .map-root .maplibregl-ctrl-top-right { margin-block-start: 10.25rem; }
     .card .photo { height: 6.5rem; }
     .note-bar { display: none; }
     .note-flow { display: block; }
