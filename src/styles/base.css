@@ -22,7 +22,7 @@ a { color: var(--color-accent); text-underline-offset: 0.3em; text-decoration-th
 a:hover { text-decoration-thickness: 2px; }
 img { max-width: 100%; height: auto; display: block; }
 
-::selection { background: var(--color-warm); color: var(--color-ink); }
+::selection { background: var(--color-green); color: var(--color-ink); }
 :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
 * { scrollbar-color: var(--color-ink) var(--color-bg); }
 

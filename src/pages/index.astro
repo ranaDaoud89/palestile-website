@@ -3,6 +3,15 @@ import Base from '../layouts/Base.astro';
 import { getCollection } from 'astro:content';
 import { pageByWpId } from '../lib/content';
 import markers from '../data/markers.json';
+import Slideshow from '../components/Slideshow.astro';
+
+const slides = [
+  'لفرشتلك الأرض ورد: المعنى الحرفي',
+  'نص عن عادة صاحب البيت أن يرسم فورمة البلاط على ورقة بمساعدة الصانع، وعن صناعتها في دمشق أو بيروت',
+  'ماذا يتكلم البلاط؟ نماذج من البلاط الفلسطيني بزخارف وألوان مختلفة',
+  'اقتباس لصاحب مصنع بلاط أُغلق عام 2006 عن جمال البلاط وألوانه',
+  'أُنشئ أول معمل للبلاط التقليدي في فلسطين عام 1900م، معمل الأخوة قسيسة في البلدة القديمة بالقدس',
+].map((alt, i) => ({ src: `/brand/slides/slide-${i + 1}.webp`, alt }));
 
 const posts = (await getCollection('posts')).sort((a, b) => b.data.date.localeCompare(a.data.date));
 const latest = posts.slice(0, 4);
@@ -14,13 +23,9 @@ const counts = (Object.keys(labels) as (keyof typeof labels)[]).map((k) => ({
 }));
 ---
 <Base title="PALESTILE">
-  <section class="floor" aria-labelledby="hero-title">
-    <div class="floor-panel">
-      <h1 id="hero-title">لفرشتلك الأرض ورد</h1>
-      <p class="literal">المعنى الحرفي: لأفرشنّ لك الأرض وردًا</p>
-      <p class="lede">أرشيف وخريطة للبلاط الفلسطيني الملوّن: بيوت وفنانون ومصانع، كل مكان إله صفحته.</p>
-    </div>
-  </section>
+  <h1 class="sr-only">لفرشتلك الأرض ورد</h1>
+  <Slideshow label="من تاريخ البلاط الفلسطيني" slides={slides} />
+  <p class="lede">أرشيف وخريطة للبلاط الفلسطيني الملوّن: بيوت وفنانون ومصانع، كل مكان إله صفحته.</p>
 
   <section class="entrances" aria-label="أقسام الموقع">
     <a class="slab slab-map" href="/map/">
@@ -46,32 +51,8 @@ const counts = (Object.keys(labels) as (keyof typeof labels)[]).map((k) => ({
 </Base>
 
 <style>
-  .floor {
-    --grout-line: var(--color-grout);
-    min-height: min(86svh, 56rem);
-    display: grid;
-    place-items: center;
-    padding: var(--space-4) var(--space-2);
-    background-color: var(--color-bg);
-    background-image:
-      linear-gradient(var(--grout-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grout-line) 1px, transparent 1px),
-      url('/brand/rose.webp');
-    background-size: var(--tile) var(--tile), var(--tile) var(--tile), var(--tile) var(--tile);
-    background-position: center;
-    border-bottom: 1px solid var(--color-ink);
-  }
-  .floor-panel {
-    background: var(--color-surface);
-    border: 1px solid var(--color-ink);
-    padding: var(--space-4) var(--space-3);
-    width: min(100%, calc(var(--tile) * 6));
-    text-align: center;
-    box-shadow: 0 1.5rem 3rem -1.25rem rgb(21 17 13 / 0.45);
-  }
-  h1 { font-size: clamp(2.25rem, 7vw, 5rem); font-weight: 600; letter-spacing: 0; }
-  .lede { margin: var(--space-3) auto 0; max-width: 34ch; font-size: 1.2rem; line-height: 1.7; padding-block-start: var(--space-2); border-block-start: 1px solid var(--color-ink); }
-  .literal { margin: var(--space-2) auto 0; color: var(--color-ink-soft); font-size: 1rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lede { margin: 0; padding: var(--space-3) var(--space-3); text-align: center; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.15rem, 2.4vw, 1.6rem); line-height: 1.7; border-bottom: 1px solid var(--color-ink); background: var(--color-surface); }
 
   .entrances {
     display: grid;
@@ -85,8 +66,8 @@ const counts = (Object.keys(labels) as (keyof typeof labels)[]).map((k) => ({
   .slab:focus-visible { outline-offset: -6px; }
   .slab-map { grid-column: span 6; background: var(--color-accent); color: var(--color-accent-ink); }
   .slab-map:hover { background: var(--color-accent-deep); }
-  .slab-archive { grid-column: span 4; background: var(--color-warm); }
-  .slab-archive:hover { background: var(--color-warm-light); }
+  .slab-archive { grid-column: span 4; background: var(--color-green); }
+  .slab-archive:hover { background: var(--color-green-light); }
   .slab-about { grid-column: span 2; background: var(--color-ink); color: var(--color-bg); }
   .slab-about:hover { background: var(--color-ink-lift); }
   .legend { list-style: none; margin: auto 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); }
