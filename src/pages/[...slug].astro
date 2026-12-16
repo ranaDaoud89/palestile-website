@@ -4,6 +4,10 @@ import Article from '../layouts/Article.astro';
 import PostNav from '../components/PostNav.astro';
 import { archiveImages } from '../lib/archive-images';
 import { neighbors, sortArchive } from '../lib/archive-nav';
+import { arabicAddress } from '../lib/markers';
+import markers from '../data/markers.json';
+
+const KINDS = { house: 'بيت', artist: 'فنان', factory: 'مصنع', cultural: 'نشاط ثقافي' } as const;
 
 // Every migrated page and post is served at its original WordPress path.
 // Page 24 (/map/) and page 66 (/أرشيف/) have dedicated routes.
@@ -20,9 +24,18 @@ export async function getStaticPaths() {
 
 const { entry, kind, prev, next } = Astro.props;
 const { Content } = await render(entry);
+const place = markers.find((m) => (m as any).pageSlug === entry.data.slug);
+const address = arabicAddress(place?.address);
 const cover = kind === 'post' ? (await archiveImages()).get(entry.data.oldPath) : undefined;
 ---
 <Article title={entry.data.title} date={kind === 'post' ? entry.data.date : undefined}>
+  {place && (
+    <p slot="meta" class="place-meta">
+      <span class="kind">{KINDS[place.category as keyof typeof KINDS]}</span>
+      {address && <span>{address}</span>}
+      <a href={`/map/#place-${place.id}`}>شوفيه على الخريطة</a>
+    </p>
+  )}
   {cover && <img src={cover} alt={entry.data.title} />}
   <Content />
   {kind === 'post' && <PostNav slot="after" prev={prev} next={next} />}

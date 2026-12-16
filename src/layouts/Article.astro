@@ -9,6 +9,7 @@ const shown = date ? new Date(date).toLocaleDateString('ar', { year: 'numeric', 
     <header class="article-head">
       <h1>{title}</h1>
       {shown && <time datetime={date}>{shown}</time>}
+      <slot name="meta" />
     </header>
     <div class="prose"><slot /></div>
     <slot name="after" />
@@ -20,6 +21,15 @@ const shown = date ? new Date(date).toLocaleDateString('ar', { year: 'numeric', 
   .article-head { border-bottom: 1px solid var(--color-ink); padding-bottom: var(--space-3); margin-bottom: var(--space-4); }
   .article-head h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
   .article-head time { display: block; margin-top: var(--space-1); color: var(--color-ink-soft); }
+  .place-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: var(--space-2); color: var(--color-ink-soft); }
+  .place-meta .kind { padding: 0.15rem 0.7rem; background: var(--color-warm); color: var(--color-ink); border: 1px solid var(--color-ink); font-family: var(--font-display); font-weight: 600; }
+  .place-meta a { margin-inline-start: auto; color: var(--color-accent); font-family: var(--font-display); font-weight: 700; text-decoration: underline; text-underline-offset: 0.25em; }
+  .prose { max-width: 66ch; }
+  .prose > img, .prose > p:has(img), .prose > ul:has(img), .prose > ol:has(img), .prose iframe, .prose video { max-width: none; }
+  .prose a.social { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--color-ink); color: var(--color-ink); text-decoration: none; transition: background-color 0.2s var(--ease-out); }
+  .prose a.social:hover { background: var(--color-warm); }
+  .prose li:has(> a.social) { display: inline-block; margin-inline-end: var(--space-1); }
+  .prose ul:has(> li > a.social) { list-style: none; padding: 0; }
   .prose > * + * { margin-top: var(--space-2); }
   .prose h2, .prose h3 { margin-top: var(--space-4); }
   .prose img { width: 100%; max-width: 100%; border: 1px solid var(--color-grout); }

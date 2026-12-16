@@ -92,3 +92,17 @@ describe('markers.json links', () => {
     expect(markers.filter((m) => m.externalUrl).length).toBeGreaterThanOrEqual(10);
   });
 });
+
+import { arabicAddress } from '../src/lib/markers';
+describe('arabicAddress', () => {
+  it('keeps only the Arabic parts of a mixed address', () => {
+    expect(arabicAddress('مدرسة دار الطفل العربي - القدس, Abo Obaida, Jerusalem')).toBe('مدرسة دار الطفل العربي - القدس');
+  });
+  it('drops an address that has no Arabic at all', () => {
+    expect(arabicAddress('Assaf Al Nshasheby 1, Jerusalem')).toBeUndefined();
+  });
+  it('keeps a plain Arabic address and handles none', () => {
+    expect(arabicAddress('أم الفحم')).toBe('أم الفحم');
+    expect(arabicAddress(undefined)).toBeUndefined();
+  });
+});

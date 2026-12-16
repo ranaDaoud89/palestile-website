@@ -1,11 +1,22 @@
 ---
 import Base from '../layouts/Base.astro';
-import markers from '../data/markers.json';
+import { getCollection } from 'astro:content';
+import baseMarkers from '../data/markers.json';
+import { arabicAddress } from '../lib/markers';
+
+// the card leads with the place's own photo: the first image in its page, when it has one
+const entries = [...(await getCollection('pages')), ...(await getCollection('posts'))];
+const firstImage = (slug?: string) => {
+  const e = slug ? entries.find((x) => x.data.slug === slug) : undefined;
+  return e?.body?.match(/\((\/uploads\/[^)\s]+\.webp)\)/)?.[1];
+};
+const markers = baseMarkers.map((m) => ({ ...m, address: arabicAddress(m.address), image: firstImage((m as any).pageSlug) }));
 
 const labels = { house: 'بيوت', artist: 'فنانون', factory: 'مصانع', cultural: 'نشاطات ثقافية' } as const;
 const kinds = Object.keys(labels) as (keyof typeof labels)[];
 ---
 <Base title="الخريطة | PALESTILE">
+  <a class="skip skip-places" href="#places">تخطَّ الخريطة إلى قائمة الأماكن</a>
   <div class="map-root" data-map-root>
     <div class="map-canvas" data-canvas></div>
 
@@ -20,19 +31,25 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
     </div>
 
     <aside class="card" data-card hidden tabindex="-1" aria-live="polite">
-      <button type="button" class="close" data-close aria-label="إغلاق">×</button>
+      <div class="card-top">
+        <p class="cat" data-category></p>
+        <button type="button" class="close" data-close aria-label="إغلاق">×</button>
+      </div>
+      <img class="photo" data-photo alt="" hidden />
       <h2 data-title></h2>
-      <p class="cat" data-category></p>
-      <p data-address></p>
+      <p class="addr" data-address></p>
       <a class="more" data-link hidden href="#">اقرأ المزيد</a>
     </aside>
+
+    <p class="note note-bar">ملاحظة: هذه الخريطة مبنية على خرائط OpenStreetMap لتسهيل التنقّل بين المناطق، وهي لا تعبّر عن هويّتنا أو تعريفنا لمنطقة بلاد الشام. <a href="/palestine-map/">للاطلاع على خريطة فلسطين التاريخية</a></p>
 
     <noscript><p class="nojs">الخريطة تحتاج JavaScript. قائمة الأماكن أدناه.</p></noscript>
   </div>
 
-  <p class="note">ملاحظة: هذه الخريطة مبنية على خرائط OpenStreetMap لتسهيل التنقّل بين المناطق، وهي لا تعبّر عن هويّتنا أو تعريفنا لمنطقة بلاد الشام. <a href="/palestine-map/">للاطلاع على خريطة فلسطين التاريخية</a></p>
 
-  <details class="places" data-places>
+  <p class="note note-flow">ملاحظة: هذه الخريطة مبنية على خرائط OpenStreetMap لتسهيل التنقّل بين المناطق، وهي لا تعبّر عن هويّتنا أو تعريفنا لمنطقة بلاد الشام. <a href="/palestine-map/">للاطلاع على خريطة فلسطين التاريخية</a></p>
+
+  <details class="places" id="places" data-places>
     <summary>قائمة الأماكن ({markers.length})</summary>
     <ul>
       {markers.map((m) => (
@@ -58,9 +75,16 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .map-root.no-gl .map-canvas { display: none; }
   .map-root.no-gl::after { content: 'متصفحك لا يدعم الخريطة التفاعلية. استخدم قائمة الأماكن أدناه.'; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.25rem; padding: var(--space-3); text-align: center; }
 
-  .pin { background: none; border: 0; padding: 0; cursor: pointer; line-height: 0; transition: transform 0.2s var(--ease-out); }
-  .pin:hover, .pin:focus-visible { transform: scale(1.18); z-index: 2; }
+  .pin { background: none; border: 0; padding: 0; cursor: pointer; line-height: 0; } /* maplibre owns this element's transform: animate the img instead */
+  .pin img { transform-origin: 50% 100%; transition: transform 0.2s var(--ease-out); }
+  .pin:hover img, .pin:focus-visible img { transform: scale(1.18); }
   .pin[hidden] { display: none; }
+  .pin.is-selected { z-index: 3; }
+  .pin.is-selected img { transform: scale(1.35); }
+  .pin.is-selected::after { content: ''; position: absolute; inset-inline: 25%; inset-block-end: -0.4rem; height: 0.3rem; background: var(--color-ink); }
+
+  .cluster { display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; background: var(--color-accent); color: var(--color-accent-ink); border: 1px solid var(--color-ink); font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 0.2s var(--ease-out); }
+  .cluster:hover, .cluster:focus-visible { background: var(--color-accent-deep); }
 
   .filters { position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); display: flex; gap: 0; background: var(--color-surface); border: 1px solid var(--color-ink); z-index: 2; flex-wrap: wrap; max-width: calc(100% - 2rem); }
   .filters button { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; font: inherit; font-family: var(--font-display); font-weight: 600; background: transparent; color: var(--color-ink); border: 0; border-inline-start: 1px solid var(--color-ink); cursor: pointer; }
@@ -69,13 +93,18 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .filters button:hover { background: var(--color-warm); }
   .filters b { font-variant-numeric: tabular-nums; }
 
-  .card { position: absolute; inset-block-end: var(--space-2); inset-inline-end: var(--space-2); width: min(24rem, calc(100% - 2rem)); background: var(--color-surface); border: 1px solid var(--color-ink); padding: var(--space-3); z-index: 3; box-shadow: 0 1.25rem 2.5rem -1rem rgb(21 17 13 / 0.5); }
+  .card { position: absolute; inset-block-end: var(--space-2); inset-inline-end: var(--space-2); width: min(24rem, calc(100% - 2rem)); max-height: calc(100% - 6rem); overflow: auto; background: var(--color-surface); border: 1px solid var(--color-ink); padding: 0 var(--space-3) var(--space-3); z-index: 3; box-shadow: 0 1.25rem 2.5rem -1rem rgb(21 17 13 / 0.5); }
   .card[hidden] { display: none; }
-  .card h2 { font-size: 1.6rem; padding-inline-end: 2rem; }
-  .card .cat { color: var(--color-ink-soft); margin: 0.25rem 0 var(--space-1); }
-  .card .close { position: absolute; inset-block-start: 0.5rem; inset-inline-start: 0.5rem; width: 2.25rem; height: 2.25rem; font-size: 1.5rem; line-height: 1; background: transparent; border: 1px solid var(--color-ink); cursor: pointer; color: var(--color-ink); }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-inline: calc(var(--space-3) * -1); padding: 0 0 0 var(--space-1); padding-inline-start: var(--space-3); border-block-end: 1px solid var(--color-ink); margin-block-end: var(--space-2); }
+  .card .photo { display: block; width: calc(100% + var(--space-3) * 2); max-width: none; height: 9rem; object-fit: cover; margin: calc(var(--space-2) * -1) calc(var(--space-3) * -1) var(--space-2); border-block-end: 1px solid var(--color-ink); background: var(--color-grout); }
+  .card .photo[hidden] { display: none; }
+  .card .cat { margin: 0; color: var(--color-ink-soft); font-size: 0.95rem; }
+  .card h2 { font-size: 1.6rem; }
+  .card .addr { margin: 0.25rem 0 var(--space-1); color: var(--color-ink-soft); font-size: 0.95rem; }
+  .card .close { flex: none; width: 2.75rem; height: 2.75rem; font-size: 1.6rem; line-height: 1; background: transparent; border: 0; border-inline-start: 1px solid var(--color-ink); cursor: pointer; color: var(--color-ink); }
+  .card .close:hover { background: var(--color-warm); }
   .card .more { display: inline-block; margin-top: var(--space-1); padding: 0.5rem 1.1rem; background: var(--color-accent); color: var(--color-accent-ink); font-family: var(--font-display); font-weight: 700; text-decoration: none; border: 1px solid var(--color-ink); }
-  .card .more:hover { background: #8f0f16; }
+  .card .more:hover { background: var(--color-accent-deep); }
   .card .more[hidden] { display: none; }
 
   .places { padding: var(--space-3); }
@@ -85,11 +114,23 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .places li span { color: var(--color-ink-soft); font-size: 0.9rem; white-space: nowrap; }
   .note { max-width: 62rem; margin: var(--space-3) auto; padding-inline: var(--space-3); color: var(--color-ink-soft); }
   .note a { color: var(--color-accent); text-decoration: underline; }
+  .note-flow { display: none; }
+  .note-bar { position: absolute; left: 0; inset-block-end: 0; max-width: min(44rem, calc(100% - 6rem)); margin: 0; padding: 0.3rem var(--space-2); background: var(--color-surface); border-block-start: 1px solid var(--color-ink); border-inline-end: 1px solid var(--color-ink); font-size: 0.78rem; line-height: 1.5; z-index: 1; }
   .nojs { padding: var(--space-3); }
+
+  .skip-places:focus { z-index: 20; }
 
   @media (max-width: 40rem) {
     .map-root { height: calc(100svh - 6.5rem); }
-    .filters button { padding: 0.4rem 0.6rem; font-size: 0.9rem; }
-    .filters button span { display: none; }
+    .filters { inset-inline: var(--space-1); max-width: none; display: grid; grid-template-columns: repeat(2, 1fr); }
+    .filters button { min-height: 2.75rem; padding: 0.4rem 0.6rem; font-size: 0.9rem; border-inline-start: 0; border-block-start: 1px solid var(--color-ink); }
+    .filters button:nth-child(-n+2) { border-block-start: 0; }
+    .filters button:nth-child(even) { border-inline-start: 1px solid var(--color-ink); }
+    .filters b { margin-inline-start: auto; }
+    .map-root .maplibregl-ctrl-top-right { margin-block-start: 7.25rem; }
+    .card .photo { height: 6.5rem; }
+    .note-bar { display: none; }
+    .note-flow { display: block; }
+    .card { inset-inline: 0; inset-block-end: 0; width: auto; max-height: 42%; border-inline: 0; border-block-end: 0; }
   }
 </style>
