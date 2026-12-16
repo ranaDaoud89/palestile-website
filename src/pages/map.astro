@@ -94,7 +94,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .filters button { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; font: inherit; font-family: var(--font-display); font-weight: 600; background: transparent; color: var(--color-ink); border: 0; border-inline-start: 1px solid var(--color-ink); cursor: pointer; }
   .filters button:first-child { border-inline-start: 0; }
   .filters button[aria-pressed='false'] { opacity: 0.45; text-decoration: line-through; }
-  .filters button:hover { background: var(--color-warm); }
+  .filters button:hover { background: var(--color-green); }
   .filters b { font-variant-numeric: tabular-nums; }
 
   .card { position: absolute; inset-block-end: 3.75rem; inset-inline-end: var(--space-2); width: min(24rem, calc(100% - 2rem)); max-height: calc(100% - 9rem); overflow: auto; background: var(--color-surface); border: 1px solid var(--color-ink); padding: 0 var(--space-3) var(--space-3); z-index: 3; box-shadow: 0 1.25rem 2.5rem -1rem rgb(21 17 13 / 0.5); }
@@ -106,7 +106,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .card h2 { font-size: 1.6rem; }
   .card .addr { margin: 0.25rem 0 var(--space-1); color: var(--color-ink-soft); font-size: 0.95rem; }
   .card .close { flex: none; width: 2.75rem; height: 2.75rem; font-size: 1.6rem; line-height: 1; background: transparent; border: 0; border-inline-start: 1px solid var(--color-ink); cursor: pointer; color: var(--color-ink); }
-  .card .close:hover { background: var(--color-warm); }
+  .card .close:hover { background: var(--color-green); }
   .card .more { display: inline-block; margin-top: var(--space-1); padding: 0.5rem 1.1rem; background: var(--color-accent); color: var(--color-accent-ink); font-family: var(--font-display); font-weight: 700; text-decoration: none; border: 1px solid var(--color-ink); }
   .card .more:hover { background: var(--color-accent-deep); }
   .card .more[hidden] { display: none; }

@@ -7,8 +7,8 @@
   --color-accent: #b3141c;    /* rose red, links and map field */
   --color-accent-ink: #f6efe1;/* text on red */
   --color-accent-deep: #8f0f16;/* hover on red */
-  --color-warm: #ee8a2e;      /* rose orange, fills only */
-  --color-warm-light: #f59a46;/* hover on orange */
+  --color-green: #349f61;     /* the green of the original site (WordPress palette custom-color-2); fills only, ink text on it */
+  --color-green-light: #4db97a;/* hover on green */
   --color-ink-lift: #2a2219;  /* hover on black */
   --color-grout: rgb(21 17 13 / 0.22);
 

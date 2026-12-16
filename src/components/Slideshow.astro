@@ -1,0 +1,89 @@
+---
+interface Slide { src: string; alt: string }
+interface Props { slides: Slide[]; label: string }
+const { slides, label } = Astro.props;
+---
+<section class="show" data-show aria-roledescription="carousel" aria-label={label}>
+  <ul class="track" data-track>
+    {slides.map((s, i) => (
+      <li class="slide" aria-roledescription="slide" aria-label={`${i + 1} / ${slides.length}`}>
+        <img src={s.src} alt={s.alt} width="1600" height="889" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} decoding="async" />
+      </li>
+    ))}
+  </ul>
+  <button type="button" class="nav prev" data-prev aria-label="الشريحة السابقة"><svg viewBox="0 0 12 20" width="14" height="22" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
+  <button type="button" class="nav next" data-next aria-label="الشريحة التالية"><svg viewBox="0 0 12 20" width="14" height="22" aria-hidden="true"><path d="m2 2 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
+  <div class="dots">
+    {slides.map((_, i) => <button type="button" data-dot aria-label={`الذهاب إلى الشريحة ${i + 1}`} aria-current={i === 0 ? 'true' : undefined}></button>)}
+    <button type="button" class="pause" data-pause aria-pressed="false" aria-label="إيقاف التشغيل التلقائي"><span aria-hidden="true"></span></button>
+  </div>
+</section>
+
+<style>
+  .show { position: relative; border-bottom: 1px solid var(--color-ink); background: var(--color-bg); }
+  .track { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .track::-webkit-scrollbar { display: none; }
+  .slide { flex: 0 0 100%; scroll-snap-align: start; max-height: calc(100svh - 7rem); }
+  .slide img { display: block; width: 100%; height: auto; max-height: calc(100svh - 7rem); object-fit: contain; margin-inline: auto; }
+  .nav { position: absolute; inset-block-start: 50%; translate: 0 -50%; display: grid; place-items: center; width: 3rem; height: 3.5rem; padding: 0; background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-ink); cursor: pointer; transition: background-color 0.2s var(--ease-out); }
+  .nav:hover, .nav:focus-visible { background: var(--color-green); }
+  .prev { inset-inline-end: var(--space-2); } /* RTL: "previous" sits on the right, where reading starts */
+  .next { inset-inline-start: var(--space-2); }
+  .dots { position: absolute; inset-inline: 0; inset-block-end: var(--space-2); display: flex; justify-content: center; gap: 0.6rem; pointer-events: none; }
+  .dots button { pointer-events: auto; width: 0.9rem; height: 0.9rem; padding: 0; background: var(--color-surface); border: 1px solid var(--color-ink); cursor: pointer; position: relative; }
+  .dots button::after { content: ''; position: absolute; inset: -0.55rem; } /* 44px touch target */
+  .dots button[aria-current='true'] { background: var(--color-accent); }
+  .dots .pause { margin-inline-start: 0.6rem; display: grid; place-items: center; }
+  .dots .pause span { width: 0.35rem; height: 0.45rem; border-inline: 2px solid var(--color-ink); }
+  .dots .pause[aria-pressed='true'] span { border-inline-width: 0; border-inline-start: 0.45rem solid var(--color-ink); border-block: 0.25rem solid transparent; height: 0; width: 0; }
+  @media (max-width: 40rem) { .nav { width: 2.5rem; height: 3rem; } .prev { inset-inline-end: 0; } .next { inset-inline-start: 0; } }
+  @media (prefers-reduced-motion: reduce) { .track { scroll-behavior: auto; } }
+</style>
+
+<script>
+  const show = document.querySelector<HTMLElement>('[data-show]');
+  if (show) {
+    const track = show.querySelector<HTMLElement>('[data-track]')!;
+    const slides = [...track.children] as HTMLElement[];
+    const dots = [...show.querySelectorAll<HTMLButtonElement>('[data-dot]')];
+    const pauseBtn = show.querySelector<HTMLButtonElement>('[data-pause]')!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let paused = reduce, visible = true, hovered = false, timer = 0;
+
+    // scrollTo on the track only (never scrollIntoView, which would also scroll the page); RTL scrollLeft is negative, so measure from the slide itself
+    // the slide nearest the track's start edge, read from the layout so it can never drift from what is on screen
+    const current = () => {
+      const t = track.getBoundingClientRect().left;
+      return slides.reduce((best, s, i) => (Math.abs(s.getBoundingClientRect().left - t) < Math.abs(slides[best].getBoundingClientRect().left - t) ? i : best), 0);
+    };
+    const go = (i: number, smooth = true) => {
+      const target = (i + slides.length) % slides.length;
+      const t = track.getBoundingClientRect(), s = slides[target].getBoundingClientRect();
+      track.scrollTo({ left: track.scrollLeft + (s.left - t.left), behavior: smooth && !reduce ? 'smooth' : 'auto' });
+    };
+    const mark = (i: number) => dots.forEach((d, n) => (n === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
+    slides.forEach((s) => {
+      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mark(slides.indexOf(s)); }), { root: track, threshold: 0.6 }).observe(s);
+    });
+
+    // RTL: the arrow on the right goes back, the one on the left goes forward
+    show.querySelector('[data-prev]')!.addEventListener('click', () => go(current() - 1));
+    show.querySelector('[data-next]')!.addEventListener('click', () => go(current() + 1));
+    dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+
+    const tick = () => { clearInterval(timer); if (!paused && visible && !hovered) timer = window.setInterval(() => go(current() + 1), 5000); };
+    pauseBtn.addEventListener('click', () => {
+      paused = !paused;
+      pauseBtn.setAttribute('aria-pressed', String(paused));
+      pauseBtn.setAttribute('aria-label', paused ? 'تشغيل العرض التلقائي' : 'إيقاف التشغيل التلقائي');
+      tick();
+    });
+    show.addEventListener('mouseenter', () => { hovered = true; tick(); });
+    show.addEventListener('mouseleave', () => { hovered = false; tick(); });
+    show.addEventListener('focusin', () => { hovered = true; tick(); });
+    show.addEventListener('focusout', () => { hovered = false; tick(); });
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; tick(); }, { threshold: 0.3 }).observe(show);
+    if (reduce) { pauseBtn.setAttribute('aria-pressed', 'true'); pauseBtn.setAttribute('aria-label', 'تشغيل العرض التلقائي'); }
+    tick();
+  }
+</script>

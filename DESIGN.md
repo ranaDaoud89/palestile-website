@@ -6,7 +6,7 @@ Source of truth: the rose tile on the original home page. The site is a floor of
 - `--color-bg` #e7e0d1 tile glaze (page ground) · `--color-surface` #f1ebdd (panels)
 - `--color-ink` #15110d leaf black (text, borders) · `--color-ink-soft` #4a4136 (secondary text)
 - `--color-accent` #b3141c rose red (links, map field; text on it is `--color-accent-ink`)
-- `--color-warm` #ee8a2e rose orange, fills only, never for text
+- `--color-green` #349f61 the original site's green, fills only; text on it is ink, never white
 - `--color-grout` ink at 22% for hairlines
 
 ## Type
@@ -17,7 +17,7 @@ Source of truth: the rose tile on the original home page. The site is a floor of
 ## Components
 - Floor: background of the tile image plus grout lines, `--tile` = clamp(64px, 11vw, 148px).
 - Panel: glaze surface with a 1px ink border; the one soft shadow on the page.
-- Slab: full-bleed color field (red, orange, ink) separated by 1px ink borders; no rounded corners, no cards.
+- Slab: full-bleed color field (red, green, ink) separated by 1px ink borders; no rounded corners, no cards.
 - Links: red, underlined with offset; focus ring 3px ink.
 
 ## Rules
