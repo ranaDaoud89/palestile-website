@@ -2,15 +2,19 @@
 import Base from '../layouts/Base.astro';
 import { getCollection } from 'astro:content';
 import baseMarkers from '../data/markers.json';
+import sharp from 'sharp';
 import { arabicAddress } from '../lib/markers';
 
 // the card leads with the place's own photo: the first image in its page, when it has one
 const entries = [...(await getCollection('pages')), ...(await getCollection('posts'))];
-const firstImage = (slug?: string) => {
-  const e = slug ? entries.find((x) => x.data.slug === slug) : undefined;
-  return e?.body?.match(/\((\/uploads\/[^)\s]+\.webp)\)/)?.[1];
+const isPhoto = async (src: string) => {
+  try { const { width, height } = await sharp(`public${src}`).metadata(); return !!width && !!height && width / height <= 2; } catch { return false; } // wide strips are pattern banners, not photos
 };
-const markers = baseMarkers.map((m) => ({ ...m, address: arabicAddress(m.address), image: firstImage((m as any).pageSlug) }));
+const firstImage = async (slug?: string) => {
+  const e = slug ? entries.find((x) => x.data.slug === slug) : undefined;
+  for (const m of e?.body?.matchAll(/\((\/uploads\/[^)\s]+\.webp)\)/g) ?? []) if (await isPhoto(m[1])) return m[1];
+};
+const markers = await Promise.all(baseMarkers.map(async (m) => ({ ...m, address: arabicAddress(m.address), image: await firstImage((m as any).pageSlug) })));
 
 const labels = { house: 'بيوت', artist: 'فنانون', factory: 'مصانع', cultural: 'نشاطات ثقافية' } as const;
 const kinds = Object.keys(labels) as (keyof typeof labels)[];
@@ -93,7 +97,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .filters button:hover { background: var(--color-warm); }
   .filters b { font-variant-numeric: tabular-nums; }
 
-  .card { position: absolute; inset-block-end: var(--space-2); inset-inline-end: var(--space-2); width: min(24rem, calc(100% - 2rem)); max-height: calc(100% - 6rem); overflow: auto; background: var(--color-surface); border: 1px solid var(--color-ink); padding: 0 var(--space-3) var(--space-3); z-index: 3; box-shadow: 0 1.25rem 2.5rem -1rem rgb(21 17 13 / 0.5); }
+  .card { position: absolute; inset-block-end: 3.75rem; inset-inline-end: var(--space-2); width: min(24rem, calc(100% - 2rem)); max-height: calc(100% - 9rem); overflow: auto; background: var(--color-surface); border: 1px solid var(--color-ink); padding: 0 var(--space-3) var(--space-3); z-index: 3; box-shadow: 0 1.25rem 2.5rem -1rem rgb(21 17 13 / 0.5); }
   .card[hidden] { display: none; }
   .card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-inline: calc(var(--space-3) * -1); padding: 0 0 0 var(--space-1); padding-inline-start: var(--space-3); border-block-end: 1px solid var(--color-ink); margin-block-end: var(--space-2); }
   .card .photo { display: block; width: calc(100% + var(--space-3) * 2); max-width: none; height: 9rem; object-fit: cover; margin: calc(var(--space-2) * -1) calc(var(--space-3) * -1) var(--space-2); border-block-end: 1px solid var(--color-ink); background: var(--color-grout); }
