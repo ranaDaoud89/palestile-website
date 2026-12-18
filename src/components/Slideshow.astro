@@ -23,8 +23,8 @@ const { slides, label } = Astro.props;
   .show { position: relative; border-bottom: 1px solid var(--color-ink); background: var(--color-bg); }
   .track { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .track::-webkit-scrollbar { display: none; }
-  .slide { flex: 0 0 100%; scroll-snap-align: start; max-height: calc(100svh - 7rem); }
-  .slide img { display: block; width: 100%; height: auto; max-height: calc(100svh - 7rem); object-fit: contain; margin-inline: auto; }
+  .slide { flex: 0 0 100%; scroll-snap-align: start; max-height: calc(100svh - var(--header-h)); }
+  .slide img { display: block; width: 100%; height: auto; max-height: calc(100svh - var(--header-h)); object-fit: contain; margin-inline: auto; }
   .nav { position: absolute; inset-block-start: 50%; translate: 0 -50%; display: grid; place-items: center; width: 3rem; height: 3.5rem; padding: 0; background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-ink); cursor: pointer; transition: background-color 0.2s var(--ease-out); }
   .nav:hover, .nav:focus-visible { background: var(--color-green); }
   .prev { inset-inline-end: var(--space-2); } /* RTL: "previous" sits on the right, where reading starts */

@@ -35,7 +35,7 @@ describe('videos', () => {
 
 describe('/palestine-map/', () => {
   const html = existsSync('dist/palestine-map/index.html') ? readFileSync('dist/palestine-map/index.html', 'utf8') : '';
-  const img = /<img[^>]*>/.exec(html)?.[0] ?? '';
+  const img = (html.match(/<img[^>]*>/g) ?? []).find((t) => t.includes("palestine_map")) ?? ""; // the page header now holds the logo image, so pick the map by name
   const kb = (p: string) => statSync(`dist${decodeURI(p)}`).size / 1024;
 
   it('serves phones a small image: src and the 480w/960w candidates are under 500 KB', () => {
