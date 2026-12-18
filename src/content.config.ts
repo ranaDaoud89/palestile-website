@@ -4,10 +4,11 @@ import { glob } from 'astro/loaders';
 const schema = z.object({
   title: z.string(),
   slug: z.string(),
-  wpId: z.number(),
+  wpId: z.number().optional(),
   date: z.string(),
   category: z.enum(['archive', 'blog']).optional(),
-  oldPath: z.string(),
+  oldPath: z.string().optional(),
+  cover: z.string().optional(),
 });
 
 export const collections = {
