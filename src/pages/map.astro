@@ -5,6 +5,7 @@ import { loadMarkers } from '../lib/marker-collection';
 import sharp from 'sharp';
 import { arabicAddress } from '../lib/markers';
 import { entryPath } from '../lib/paths';
+import { safeJson } from '../lib/safe-json';
 
 // the card leads with the place's own photo: the first image in its page, when it has one
 const entries = [...(await getCollection('pages')), ...(await getCollection('posts'))];
@@ -75,7 +76,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
     </ul>
   </details>
 
-  <script type="application/json" id="markers-data" set:html={JSON.stringify(markers)} />
+  <script type="application/json" id="markers-data" set:html={safeJson(markers)} />
   <script>
     import '../scripts/map';
   </script>
