@@ -1,12 +1,13 @@
 import { z } from 'astro/zod';
 import { externalUrlSchema } from './marker-entry';
+import { articleDateSchema } from './date-field';
 
 /** Schema of one press article (src/content/articles/*.json). `url` is http(s) only. */
 export const articleSchema = z.object({
   title: z.string(),
   url: externalUrlSchema,
   image: z.string().optional(),
-  date: z.string().optional(),
+  date: articleDateSchema,
 });
 
 export type ParsedArticle = { title: string; url: string; image?: string };

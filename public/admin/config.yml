@@ -40,7 +40,7 @@ collections:
           - { label: فنان, value: artist }
           - { label: مصنع, value: factory }
           - { label: مؤسسة ثقافية, value: cultural }
-      - { name: location, label: الموقع على الخريطة, widget: map, hint: 'اضغطي على الخريطة لتحديد المكان' }
+      - { name: location, label: الموقع على الخريطة, widget: map, default: '{"type":"Point","coordinates":[35.2,31.9]}', hint: 'اضغطي على الخريطة لتحديد المكان' }
       - { name: address, label: العنوان, widget: string, required: false }
       - { name: pageSlug, label: معرّف الصفحة المرتبطة, widget: string, required: false, hint: 'اتركيه فارغاً إن لم توجد صفحة عن هذا المكان' }
       - { name: externalUrl, label: رابط خارجي, widget: string, required: false, hint: 'يبدأ بـ http:// أو https://', pattern: ['^https?://\S+$', 'يجب أن يبدأ الرابط بـ http:// أو https://'] }
@@ -53,10 +53,13 @@ collections:
     format: frontmatter
     create: true
     filter: { field: category, value: archive }
+    identifier_field: slug
     slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
     summary: '{{title}}'
     fields:
       - { name: title, label: العنوان, widget: string }
+      - { name: wpId, label: معرّف ووردبريس, widget: hidden, required: false }
+      - { name: oldPath, label: المسار القديم, widget: hidden, required: false }
       - name: slug
         label: الرابط المختصر
         widget: string

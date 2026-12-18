@@ -2,12 +2,13 @@ import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { externalUrlSchema } from './lib/marker-entry';
 import { articleSchema } from './lib/articles';
+import { postDateSchema } from './lib/date-field';
 
 const schema = z.object({
   title: z.string(),
   slug: z.string(),
   wpId: z.number().optional(),
-  date: z.string(),
+  date: postDateSchema,
   category: z.enum(['archive', 'blog']).optional(),
   oldPath: z.string().optional(),
   cover: z.string().optional(),

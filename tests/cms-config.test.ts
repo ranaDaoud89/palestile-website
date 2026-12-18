@@ -51,6 +51,7 @@ describe('Decap config', () => {
     expect(c.folder).toBe('src/content/markers');
     expect(c.format).toBe('json');
     expect(field(c, 'location').widget).toBe('map');
+    expect(JSON.parse(field(c, 'location').default)).toEqual({ type: 'Point', coordinates: [35.2, 31.9] });
     expect(field(c, 'category').widget).toBe('select');
     expect(field(c, 'category').options.map((o: any) => o.value ?? o).sort()).toEqual(
       ['artist', 'cultural', 'factory', 'house'],
@@ -65,10 +66,14 @@ describe('Decap config', () => {
     expect(c.folder).toBe('src/content/posts');
     expect(c.filter).toEqual({ field: 'category', value: 'archive' });
     expect(c.slug).toBe('{{year}}-{{month}}-{{day}}-{{slug}}');
+    expect(c.identifier_field).toBe('slug');
+    // routing keys of migrated posts must survive an edit in the CMS
+    expect(field(c, 'wpId')).toMatchObject({ widget: 'hidden', required: false });
+    expect(field(c, 'oldPath')).toMatchObject({ widget: 'hidden', required: false });
     expect(field(c, 'cover').widget).toBe('image');
     expect(field(c, 'category')).toMatchObject({ widget: 'hidden', default: 'archive' });
     expect(field(c, 'date').format).toBe('YYYY-MM-DDTHH:mm:ss');
-    for (const f of ['title', 'slug', 'date', 'cover', 'body']) expect(names(c)).toContain(f);
+    for (const f of ['title', 'slug', 'date', 'cover', 'body', 'wpId', 'oldPath']) expect(names(c)).toContain(f);
     // slug must contain a real letter/digit, so empty or symbol-only slugs are refused
     const [re] = field(c, 'slug').pattern;
     const rx = new RegExp(re);
