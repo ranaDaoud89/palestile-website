@@ -16,6 +16,11 @@ const env = {
 };
 const API = `${ORIGIN}/api/github`;
 const R = `${API}/repos/${REPO}`;
+const SHA = 'c0ffee'.padEnd(40, '0');
+const compareResponse = (files: string[], extra: Record<string, unknown> = {}) =>
+  new Response(JSON.stringify({ status: 'ahead', files: files.map((filename) => ({ filename, status: 'added' })), ...extra }), {
+    headers: { 'Content-Type': 'application/json' },
+  });
 
 type Call = { url: string; method: string; headers: Headers; body: string | null };
 let calls: Call[];
@@ -128,11 +133,12 @@ describe('forwarding', () => {
   });
 
   it('forwards encoded branch names as the checked, decoded path', async () => {
-    await call(`${R}/git/refs/heads/cms%2Fposts%2F2026-12-18-%D9%85%D8%B9%D8%B1%D8%B6`, { method: 'PATCH', body: JSON.stringify({ sha: 'abc', force: true }) });
-    expect(calls).toHaveLength(1);
-    expect(calls[0].method).toBe('PATCH');
-    expect(decodeURIComponent(new URL(calls[0].url).pathname)).toBe(`/repos/${REPO}/git/refs/heads/cms/posts/2026-12-18-معرض`);
-    expect(JSON.parse(calls[0].body!)).toEqual({ sha: 'abc', force: true });
+    upstream = (c) => (c.method === 'GET' ? compareResponse(['src/content/posts/2026-12-18-معرض.md']) : new Response('{}', { headers: { 'Content-Type': 'application/json' } }));
+    await call(`${R}/git/refs/heads/cms%2Fposts%2F2026-12-18-%D9%85%D8%B9%D8%B1%D8%B6`, { method: 'PATCH', body: JSON.stringify({ sha: SHA, force: true }) });
+    expect(calls).toHaveLength(2);
+    expect(calls[1].method).toBe('PATCH');
+    expect(decodeURIComponent(new URL(calls[1].url).pathname)).toBe(`/repos/${REPO}/git/refs/heads/cms/posts/2026-12-18-معرض`);
+    expect(JSON.parse(calls[1].body!)).toEqual({ sha: SHA, force: true });
   });
 
   it('sends GitHub exactly the JSON it checked (duplicate keys cannot smuggle a path)', async () => {
@@ -310,5 +316,77 @@ describe('limits and configuration', () => {
   it('answers 500 when the session secret is missing even for a forged token (no bypass)', async () => {
     const res = await call(`${API}/user`, { token: 'x.y' }, { ...env, SESSION_SECRET: '' });
     expect(res.status).toBe(500);
+  });
+});
+
+describe('cms ref verification against main (C1)', () => {
+  const ok = () => new Response('{"ref":"refs/heads/cms/posts/x"}', { status: 201, headers: { 'Content-Type': 'application/json' } });
+  const create = () => call(`${R}/git/refs`, { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/cms/posts/2026-12-18-معرض', sha: SHA }) });
+  const update = () => call(`${R}/git/refs/heads/cms%2Fposts%2Fx`, { method: 'PATCH', body: JSON.stringify({ sha: SHA, force: true }) });
+
+  it('compares main...sha with the bot token, then forwards a content-only ref', async () => {
+    upstream = (c) => (c.method === 'GET' ? compareResponse(['src/content/posts/2026-12-18-معرض.md', 'public/uploads/cms/صورة.jpg']) : ok());
+    const res = await create();
+    expect(res.status).toBe(201);
+    expect(calls.map((c) => `${c.method} ${new URL(c.url).pathname}`)).toEqual([`GET /repos/${REPO}/compare/main...${SHA}`, `POST /repos/${REPO}/git/refs`]);
+    expect(calls[0].headers.get('Authorization')).toBe(`Bearer ${BOT}`);
+  });
+
+  it.each([
+    ['create', create],
+    ['update', update],
+  ])('refuses a %s whose commit adds functions/leak.ts, without forwarding', async (_n, fn) => {
+    upstream = (c) => (c.method === 'GET' ? compareResponse(['src/content/posts/a.md', 'functions/leak.ts']) : ok());
+    const res = await fn();
+    expect(res.status).toBe(403);
+    expect(calls.map((c) => c.method)).toEqual(['GET']);
+  });
+
+  it('refuses the subtree-as-commit-tree graft (root replaced by src/content)', async () => {
+    // The commit's tree is the old src/content subtree: everything at the root is removed, its children appear at the root.
+    upstream = (c) =>
+      c.method === 'GET'
+        ? new Response(
+            JSON.stringify({
+              status: 'diverged',
+              files: [
+                { filename: 'functions/leak.ts', status: 'added' },
+                { filename: 'package.json', status: 'modified' },
+                { filename: 'markers/a.json', status: 'renamed', previous_filename: 'src/content/markers/a.json' },
+              ],
+            }),
+            { headers: { 'Content-Type': 'application/json' } },
+          )
+        : ok();
+    expect((await update()).status).toBe(403);
+    expect(calls.map((c) => c.method)).toEqual(['GET']);
+  });
+
+  it('refuses when the comparison is truncated, malformed or fails', async () => {
+    upstream = () => compareResponse(Array.from({ length: 300 }, (_, i) => `src/content/posts/${i}.md`));
+    expect((await create()).status).toBe(403);
+    upstream = () => new Response('{"status":"ahead"}', { headers: { 'Content-Type': 'application/json' } });
+    expect((await create()).status).toBe(403);
+    upstream = () => new Response('{"message":"Not Found"}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+    expect((await create()).status).toBe(403);
+    upstream = () => new Response('not json', { status: 200 });
+    expect((await create()).status).toBe(403);
+    expect(calls.every((c) => c.method === 'GET')).toBe(true);
+  });
+
+  it('refuses when the comparison request throws', async () => {
+    upstream = () => {
+      throw new Error('network');
+    };
+    const res = await update();
+    expect([403, 502]).toContain(res.status);
+    expect(calls.every((c) => c.method === 'GET')).toBe(true);
+  });
+
+  it('does not need a comparison to delete a cms branch', async () => {
+    upstream = () => new Response(null, { status: 204 });
+    const res = await call(`${R}/git/refs/heads/cms%2Fposts%2Fx`, { method: 'DELETE' });
+    expect(res.status).toBe(204);
+    expect(calls.map((c) => c.method)).toEqual(['DELETE']);
   });
 });

@@ -1,7 +1,7 @@
 // /api/github/*: Decap's GitHub API root. Checks the CMS session and the policy, then forwards
 // to api.github.com with the bot token, which never leaves this function.
 import { verifySession } from '../../_lib/session';
-import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest } from '../../_lib/policy';
+import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest, refShaToVerify, isAllowedCompare, BASE_BRANCH } from '../../_lib/policy';
 import { readEnv, json, MISCONFIGURED, type Ctx, type Env } from '../../_lib/env';
 
 const PREFIX = '/api/github';
@@ -88,6 +88,19 @@ async function isCmsPull(env: Env, number: number): Promise<boolean> {
   return isCmsPullRequest(await res.json().catch(() => null), env.GITHUB_REPO);
 }
 
+/**
+ * Everything a cms/ ref would bring in relative to main must be on the content allowlist.
+ * Fails closed: an error, a non-200 answer or a possibly truncated list all count as "no".
+ */
+async function refChangesOnlyContent(env: Env, sha: string): Promise<boolean> {
+  const res = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/compare/${BASE_BRANCH}...${sha}`, {
+    headers: botHeaders(env, 'application/vnd.github+json'),
+    redirect: 'manual',
+  });
+  if (res.status !== 200) return false;
+  return isAllowedCompare(await res.json().catch(() => null));
+}
+
 export async function onRequest({ request, env: rawEnv }: Ctx): Promise<Response> {
   const env = readEnv(rawEnv);
   if (!env) return json(500, { message: MISCONFIGURED });
@@ -133,6 +146,14 @@ export async function onRequest({ request, env: rawEnv }: Ctx): Promise<Response
     const pr = prNumberToCheck(method, path);
     if (pr !== null && !(await isCmsPull(env, pr))) {
       return json(403, { message: 'only CMS pull requests may be changed' });
+    }
+
+    const refSha = refShaToVerify(method, path, body);
+    if (refSha !== null && !(await refChangesOnlyContent(env, refSha).catch(() => false))) {
+      return json(403, { message: 'this branch would change files outside the content folders' });
+    }
+    if (refSha === null && /^repos\/[^/]+\/[^/]+\/git\/refs(\/heads\/|$)/.test(path) && method !== 'DELETE') {
+      return json(403, { message: 'a commit sha is required' });
     }
 
     const headers = botHeaders(env, request.headers.get('Accept'));

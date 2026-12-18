@@ -7,7 +7,20 @@ export type Decision = { ok: true } | { ok: false; status: 403 | 404; reason: st
 
 export const BASE_BRANCH = 'main';
 export const CMS_BRANCH_PREFIX = 'cms/';
-export const TREE_PATH_PREFIXES = ['src/content/', 'public/uploads/cms/'];
+/**
+ * The only files an editor may add, change, rename or delete: flat files in the CMS folders
+ * of public/admin/config.yml. One flat segment per file, so no subtree (functions/, package.json,
+ * _headers, .github) can ever be staged. Extensions are case-insensitive; folders are exact.
+ */
+export const CONTENT_FILE_RULES: ReadonlyArray<{ folder: string; ext: RegExp }> = [
+  { folder: 'src/content/markers/', ext: /^json$/i },
+  { folder: 'src/content/articles/', ext: /^json$/i },
+  { folder: 'src/content/posts/', ext: /^md$/i },
+  // Raster images only: SVG/HTML uploads would be served from the site (stored XSS) and are refused.
+  { folder: 'public/uploads/cms/', ext: /^(jpe?g|png|webp|gif|avif)$/i },
+];
+const MAX_COMPARE_FILES = 300;
+const GIT_SHA = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 const CMS_LABEL_PREFIX = 'decap-cms/';
 
 const ALLOW: Decision = { ok: true };
@@ -54,11 +67,47 @@ function isCmsBranch(name: unknown): boolean {
   return !!segs && segs.length >= 2;
 }
 
-function isAllowedTreePath(p: unknown): boolean {
-  if (typeof p !== 'string' || !TREE_PATH_PREFIXES.some((prefix) => p.startsWith(prefix))) return false;
-  // safeSegments rejects '', '.', '..' and a trailing slash, so something must follow the prefix.
-  return safeSegments(p) !== null;
+/** The shared allowlist: used for tree entries and for every file a cms/ ref would change. */
+export function isAllowedContentPath(p: unknown): boolean {
+  if (typeof p !== 'string' || safeSegments(p) === null) return false;
+  const rule = CONTENT_FILE_RULES.find((r) => p.startsWith(r.folder));
+  if (!rule) return false;
+  const name = p.slice(rule.folder.length);
+  if (name.includes('/')) return false;
+  const dot = name.lastIndexOf('.');
+  return dot > 0 && rule.ext.test(name.slice(dot + 1));
 }
+
+/**
+ * True only for a complete GitHub comparison (compare/main...<sha>) whose every changed file,
+ * and every rename source, is on the allowlist. GitHub lists at most 300 files: 300 means it may
+ * be truncated, so it is refused.
+ */
+export function isAllowedCompare(compare: unknown): boolean {
+  if (!isPlainObject(compare) || !Array.isArray(compare.files)) return false;
+  const files = compare.files as unknown[];
+  if (files.length >= MAX_COMPARE_FILES) return false;
+  return files.every(
+    (f) =>
+      isPlainObject(f) &&
+      isAllowedContentPath(f.filename) &&
+      (f.previous_filename === undefined || isAllowedContentPath(f.previous_filename)),
+  );
+}
+
+/** For ref creations and updates, the commit sha the proxy must compare against main first. */
+export function refShaToVerify(method: string, path: string, body: unknown): string | null {
+  const m = String(method).toUpperCase();
+  const segs = String(path).replace(/^\//, '').split('/');
+  const rest = segs.slice(3);
+  const isCreate = m === 'POST' && rest.length === 2 && rest[0] === 'git' && rest[1] === 'refs';
+  const isUpdate = m === 'PATCH' && rest[0] === 'git' && rest[1] === 'refs' && rest[2] === 'heads';
+  if (segs[0] !== 'repos' || !(isCreate || isUpdate)) return null;
+  const sha = isPlainObject(body) ? body.sha : undefined;
+  return typeof sha === 'string' && GIT_SHA.test(sha) ? sha : null;
+}
+
+const hasGitSha = (body: unknown) => isPlainObject(body) && typeof body.sha === 'string' && GIT_SHA.test(body.sha);
 
 function checkTree(body: unknown): Decision {
   if (!isPlainObject(body) || !Array.isArray(body.tree) || body.tree.length === 0) return forbidden('tree list required');
@@ -66,7 +115,7 @@ function checkTree(body: unknown): Decision {
     if (!isPlainObject(entry)) return forbidden('bad tree entry');
     // Decap only writes regular files (mode 100644, type blob); sha null deletes a file.
     if (entry.mode !== '100644' || entry.type !== 'blob') return forbidden('only regular files may be written');
-    if (!isAllowedTreePath(entry.path)) return forbidden('files outside the content folders may not be changed');
+    if (!isAllowedContentPath(entry.path)) return forbidden('only content files and images may be changed');
   }
   return ALLOW;
 }
@@ -122,12 +171,13 @@ export function decide(
     if (method === 'POST' && n === 2 && b === 'trees') return checkTree(req.body);
     if (method === 'POST' && n === 2 && b === 'refs') {
       const ref = isPlainObject(req.body) ? req.body.ref : undefined;
-      return typeof ref === 'string' && ref.startsWith('refs/heads/') && isCmsBranch(ref.slice('refs/heads/'.length))
+      return typeof ref === 'string' && ref.startsWith('refs/heads/') && isCmsBranch(ref.slice('refs/heads/'.length)) && hasGitSha(req.body)
         ? ALLOW
         : forbidden('only cms/ branches may be created');
     }
     if ((method === 'PATCH' || method === 'DELETE') && b === 'refs' && c === 'heads') {
-      return isCmsBranch(rest.slice(3).join('/')) ? ALLOW : forbidden('only cms/ branches may be changed');
+      if (!isCmsBranch(rest.slice(3).join('/'))) return forbidden('only cms/ branches may be changed');
+      return method === 'DELETE' || hasGitSha(req.body) ? ALLOW : forbidden('a commit sha is required');
     }
     return forbidden('not allowed');
   }

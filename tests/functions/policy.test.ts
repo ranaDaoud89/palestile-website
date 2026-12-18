@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest } from '../../functions/_lib/policy';
+import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest, isAllowedContentPath, refShaToVerify, isAllowedCompare } from '../../functions/_lib/policy';
+
+const SHA = 'a'.repeat(40);
 
 const env = { GITHUB_REPO: 'ranaDaoud89/palestile-website', CMS_ADMINS: ' Owner@Example.org , second@example.org' };
 const editor = { email: 'editor@example.org' };
@@ -77,6 +79,9 @@ describe('decide: git objects', () => {
         entry('src/content/markers/x.json'),
         entry('src/content/articles/y.json', { sha: null }),
         entry('public/uploads/cms/photo.jpg'),
+        entry('public/uploads/cms/بلاط-قديم.JPEG'),
+        entry('src/content/posts/2026-12-18-معرض-حالة-ذاتية.md'),
+        entry('src/content/markers/بيت-الشرفة.json'),
       ],
     };
     expect(ok('POST', `${R}/git/trees`, body)).toEqual({ ok: true });
@@ -85,6 +90,20 @@ describe('decide: git objects', () => {
   it.each([
     'functions/auth.ts',
     '.github/workflows/x.yml',
+    'src/content/functions/leak.ts',
+    'src/content/package.json',
+    'src/content/pages/about.md',
+    'src/content/posts/sub/a.md',
+    'src/content/posts/a.json',
+    'src/content/markers/a.md',
+    'src/content/markers/x/y.json',
+    'src/content/posts/.md',
+    'public/uploads/cms/x.svg',
+    'public/uploads/cms/x.html',
+    'public/uploads/cms/_headers',
+    'public/uploads/cms/sub/x.jpg',
+    'public/uploads/cms/x.jpg.html',
+    'Src/content/posts/a.md',
     'public/admin/config.yml',
     'src/content.config.ts',
     'src/contentx/a.md',
@@ -120,8 +139,8 @@ describe('decide: git objects', () => {
 
 describe('decide: refs', () => {
   it('allows creating and updating cms/* branches', () => {
-    expect(ok('POST', `${R}/git/refs`, { ref: 'refs/heads/cms/posts/2026-12-18-x', sha: 'abc' })).toEqual({ ok: true });
-    expect(ok('PATCH', `${R}/git/refs/heads/cms/posts/2026-12-18-x`, { sha: 'abc', force: true })).toEqual({ ok: true });
+    expect(ok('POST', `${R}/git/refs`, { ref: 'refs/heads/cms/posts/2026-12-18-x', sha: SHA })).toEqual({ ok: true });
+    expect(ok('PATCH', `${R}/git/refs/heads/cms/posts/2026-12-18-x`, { sha: SHA, force: true })).toEqual({ ok: true });
   });
 
   it('forbids writing main or other branches and tags', () => {
@@ -252,5 +271,92 @@ describe('prNumberToCheck and isCmsPullRequest', () => {
     expect(isCmsPullRequest(pr('cms/posts/x', 'main', 'fork/palestile-website'), env.GITHUB_REPO)).toBe(false);
     expect(isCmsPullRequest({}, env.GITHUB_REPO)).toBe(false);
     expect(isCmsPullRequest(null, env.GITHUB_REPO)).toBe(false);
+  });
+});
+
+describe('isAllowedContentPath (shared allowlist)', () => {
+  it.each([
+    'src/content/markers/بيت-الشرفة.json',
+    'src/content/articles/2026-12-18-مقال-في-الصحيفة.json',
+    'src/content/posts/2026-12-18-معرض-حالة-ذاتية.md',
+    'src/content/posts/1234.md',
+    'public/uploads/cms/صورة-البلاط.jpg',
+    'public/uploads/cms/a.JPG',
+    'public/uploads/cms/a.jpeg',
+    'public/uploads/cms/a.png',
+    'public/uploads/cms/a.webp',
+    'public/uploads/cms/a.gif',
+    'public/uploads/cms/a.avif',
+  ])('allows %s', (p) => expect(isAllowedContentPath(p)).toBe(true));
+
+  it.each([
+    'src/content/functions/leak.ts',
+    'src/content/package.json',
+    'functions/leak.ts',
+    'package.json',
+    'public/_headers',
+    'src/content/pages/73.md',
+    'src/content/posts/a/b.md',
+    'src/content/posts/../x.md',
+    'src/content/posts/a\\b.md',
+    'src/content/posts/a%2fb.md',
+    '/src/content/posts/a.md',
+    'public/uploads/cms/x.svg',
+    'public/uploads/cms/x.html',
+    'public/uploads/cms/x',
+    'public/uploads/cms/.jpg',
+    undefined,
+    null,
+    42,
+  ])('refuses %s', (p) => expect(isAllowedContentPath(p)).toBe(false));
+});
+
+describe('refShaToVerify', () => {
+  it('returns the sha of ref creations and updates', () => {
+    expect(refShaToVerify('POST', `${R}/git/refs`, { ref: 'refs/heads/cms/posts/x', sha: SHA })).toBe(SHA);
+    expect(refShaToVerify('PATCH', `${R}/git/refs/heads/cms/posts/x`, { sha: SHA, force: true })).toBe(SHA);
+    expect(refShaToVerify('DELETE', `${R}/git/refs/heads/cms/posts/x`, undefined)).toBeNull();
+    expect(refShaToVerify('POST', `${R}/git/trees`, { sha: SHA })).toBeNull();
+  });
+  it('decide refuses ref writes without a hex sha', () => {
+    for (const sha of [undefined, 'abc', 'main', `${SHA}/..`, 'g'.repeat(40)]) {
+      expect(ok('POST', `${R}/git/refs`, { ref: 'refs/heads/cms/posts/x', sha })).toMatchObject({ ok: false, status: 403 });
+      expect(ok('PATCH', `${R}/git/refs/heads/cms/posts/x`, { sha })).toMatchObject({ ok: false, status: 403 });
+    }
+  });
+});
+
+describe('isAllowedCompare', () => {
+  const f = (filename: string, extra: Record<string, unknown> = {}) => ({ filename, status: 'added', ...extra });
+  it('accepts a comparison that only touches content files', () => {
+    expect(isAllowedCompare({ status: 'ahead', files: [f('src/content/posts/2026-12-18-معرض.md'), f('public/uploads/cms/صورة.jpg')] })).toBe(true);
+    expect(isAllowedCompare({ status: 'identical', files: [] })).toBe(true);
+    expect(isAllowedCompare({ status: 'ahead', files: [f('src/content/markers/b.json', { status: 'renamed', previous_filename: 'src/content/markers/a.json' })] })).toBe(true);
+  });
+  it('refuses any file outside the allowlist, including a rename source', () => {
+    expect(isAllowedCompare({ status: 'ahead', files: [f('src/content/posts/a.md'), f('functions/leak.ts')] })).toBe(false);
+    expect(isAllowedCompare({ status: 'ahead', files: [f('functions/auth.ts', { status: 'removed' })] })).toBe(false);
+    expect(isAllowedCompare({ status: 'ahead', files: [f('src/content/posts/a.md', { status: 'renamed', previous_filename: 'functions/auth.ts' })] })).toBe(false);
+  });
+  it('fails closed on truncated or malformed comparisons', () => {
+    const many = Array.from({ length: 300 }, (_, i) => f(`src/content/posts/${i}.md`));
+    expect(isAllowedCompare({ status: 'ahead', files: many })).toBe(false);
+    expect(isAllowedCompare({ status: 'ahead' })).toBe(false);
+    expect(isAllowedCompare({ status: 'ahead', files: 'x' })).toBe(false);
+    expect(isAllowedCompare({ status: 'ahead', files: [{}] })).toBe(false);
+    expect(isAllowedCompare(null)).toBe(false);
+  });
+});
+
+describe('subtree graft attack (C1) at the policy level', () => {
+  it('cannot stage functions/ or package.json under src/content', () => {
+    const body = {
+      base_tree: 'b',
+      tree: [
+        { path: 'src/content/functions/leak.ts', mode: '100644', type: 'blob', sha: 'x' },
+        { path: 'src/content/package.json', mode: '100644', type: 'blob', sha: 'y' },
+      ],
+    };
+    expect(ok('POST', `${R}/git/trees`, body)).toMatchObject({ ok: false, status: 403 });
   });
 });
