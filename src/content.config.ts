@@ -1,5 +1,6 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { externalUrlSchema } from './lib/marker-entry';
 
 const schema = z.object({
   title: z.string(),
@@ -22,7 +23,7 @@ export const collections = {
       location: z.string(),
       address: z.string().optional(),
       pageSlug: z.string().optional(),
-      externalUrl: z.string().optional(),
+      externalUrl: externalUrlSchema.optional(),
     }),
   }),
 };

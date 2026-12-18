@@ -1,3 +1,4 @@
+// Historical, one-time: writes src/data/markers.json, which was deleted when markers moved to src/content/markers.
 import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { cleanAddress, matchPage, parseMarkerLink, type Category, type Marker } from '../src/lib/markers';

@@ -1,4 +1,4 @@
-// One-time split of src/data/markers.json into src/content/markers/<id>.json (Decap collection files).
+// Historical, one-time: depends on src/data/markers.json, which was deleted after the migration (restore it from git to re-run).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const src: any[] = JSON.parse(await readFile('src/data/markers.json', 'utf8'));
