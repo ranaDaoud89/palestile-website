@@ -1,7 +1,7 @@
 // /api/github/*: Decap's GitHub API root. Checks the CMS session and the policy, then forwards
 // to api.github.com with the bot token, which never leaves this function.
 import { verifySession } from '../../_lib/session';
-import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest, refShaToVerify, isAllowedTreeDiff, GIT_SHA, BASE_BRANCH } from '../../_lib/policy';
+import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest, refShaToVerify, isAllowedTreeDiff, isAllowedCompare, mergeShaToVerify, mergeBody, GIT_SHA, BASE_BRANCH } from '../../_lib/policy';
 import { isPlainObject } from '../../_lib/encoding';
 import { readEnv, json, MISCONFIGURED, type Ctx, type Env } from '../../_lib/env';
 
@@ -121,6 +121,15 @@ async function refTreeMatchesMain(env: Env, sha: string): Promise<boolean> {
   return isAllowedTreeDiff(b, m);
 }
 
+/**
+ * A publish squash-merges diff(merge-base, head) onto main. The cms ref check only saw the tree at
+ * write time, so a commit with an old parent could bring back files main has since deleted or
+ * reverted. GitHub's three-dot compare is exactly that diff; any failure counts as "no".
+ */
+async function mergeDiffIsContentOnly(env: Env, sha: string): Promise<boolean> {
+  return isAllowedCompare(await botGet(env, `compare/${BASE_BRANCH}...${sha}`));
+}
+
 export async function onRequest({ request, env: rawEnv }: Ctx): Promise<Response> {
   const env = readEnv(rawEnv);
   if (!env) return json(500, { message: MISCONFIGURED });
@@ -168,6 +177,16 @@ export async function onRequest({ request, env: rawEnv }: Ctx): Promise<Response
       return json(403, { message: 'only CMS pull requests may be changed' });
     }
 
+    if (/^repos\/[^/]+\/[^/]+\/pulls\/[^/]+\/merge$/.test(path) && method === 'PUT') {
+      const mergeSha = mergeShaToVerify(method, path, body);
+      if (mergeSha === null) return json(403, { message: 'a commit sha is required' });
+      if (!(await mergeDiffIsContentOnly(env, mergeSha).catch(() => false))) {
+        return json(403, { message: 'this publish would change files outside the content folders' });
+      }
+      // The sha checked above is the one GitHub merges: if the branch moved, GitHub answers 409.
+      forwardBody = JSON.stringify(mergeBody(body));
+    }
+
     const refSha = refShaToVerify(method, path, body);
     if (refSha !== null && !(await refTreeMatchesMain(env, refSha).catch(() => false))) {
       return json(403, { message: 'this branch would change files outside the content folders' });
@@ -181,7 +200,9 @@ export async function onRequest({ request, env: rawEnv }: Ctx): Promise<Response
     const inm = request.headers.get('If-None-Match');
     if (inm) headers.set('If-None-Match', inm);
 
-    const upstream = await fetch(`${GITHUB}/${encodePath(path)}${url.search}`, {
+    // Query strings only matter for reads; a write goes to exactly the checked path.
+    const search = method === 'GET' || method === 'HEAD' ? url.search : '';
+    const upstream = await fetch(`${GITHUB}/${encodePath(path)}${search}`, {
       method,
       headers,
       body: forwardBody,

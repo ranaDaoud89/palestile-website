@@ -212,7 +212,9 @@ export function decide(
       return onlyClose ? ALLOW : forbidden('pull requests may only be closed');
     }
     if (method === 'PUT' && n === 3 && c === 'merge') {
-      return isAdmin(user?.email, env.CMS_ADMINS) ? ALLOW : forbidden('only admins may publish');
+      if (!isAdmin(user?.email, env.CMS_ADMINS)) return forbidden('only admins may publish');
+      // The proxy checks the diff at exactly this commit before GitHub merges it (see isAllowedCompare).
+      return hasGitSha(req.body) ? ALLOW : forbidden('a commit sha is required');
     }
     return forbidden('not allowed');
   }
@@ -231,6 +233,47 @@ export function decide(
   }
 
   return forbidden('not allowed');
+}
+
+/** GitHub's compare API lists at most 300 files; a list that long may be cut short. */
+export const MAX_COMPARE_FILES = 300;
+
+/**
+ * For a publish (squash merge), the GitHub `compare/main...<sha>` response: the diff GitHub will
+ * apply to main, taken from the merge base, so a commit built on an old parent shows every file
+ * it would bring back. Every changed file (and the old name of a rename) must be on the content
+ * allowlist; a long (possibly truncated) or malformed list fails closed.
+ */
+export function isAllowedCompare(compare: unknown): boolean {
+  if (!isPlainObject(compare) || !Array.isArray(compare.files)) return false;
+  const files = compare.files as unknown[];
+  if (files.length >= MAX_COMPARE_FILES) return false;
+  return files.every(
+    (f) =>
+      isPlainObject(f) &&
+      isAllowedContentPath(f.filename) &&
+      (f.previous_filename === undefined || isAllowedContentPath(f.previous_filename)),
+  );
+}
+
+/** The merge body sent to GitHub: Decap's sha and commit message, always as a squash merge. */
+export function mergeBody(body: unknown): Record<string, string> {
+  const b = isPlainObject(body) ? body : {};
+  const out: Record<string, string> = {};
+  if (typeof b.sha === 'string') out.sha = b.sha;
+  if (typeof b.commit_title === 'string') out.commit_title = b.commit_title;
+  if (typeof b.commit_message === 'string') out.commit_message = b.commit_message;
+  out.merge_method = 'squash';
+  return out;
+}
+
+/** For a publish, the commit sha whose diff against main the proxy must check first. */
+export function mergeShaToVerify(method: string, path: string, body: unknown): string | null {
+  const segs = String(path).replace(/^\//, '').split('/');
+  const rest = segs.slice(3);
+  if (String(method).toUpperCase() !== 'PUT' || segs[0] !== 'repos' || rest.length !== 3 || rest[0] !== 'pulls' || rest[2] !== 'merge') return null;
+  const sha = isPlainObject(body) ? body.sha : undefined;
+  return typeof sha === 'string' && GIT_SHA.test(sha) ? sha : null;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest, isAllowedContentPath, refShaToVerify, isAllowedTreeDiff } from '../../functions/_lib/policy';
+import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest, isAllowedContentPath, refShaToVerify, isAllowedTreeDiff, isAllowedCompare, mergeBody } from '../../functions/_lib/policy';
 import { blob, mainFiles, treeResponse, hex40 } from './helpers';
 
 const SHA = 'a'.repeat(40);
@@ -199,12 +199,41 @@ describe('decide: pull requests', () => {
   });
 
   it('allows merging only for admins', () => {
-    const body = { commit_message: 'm', sha: 'abc', merge_method: 'merge' };
+    const body = { commit_message: 'm', sha: SHA, merge_method: 'merge' };
     expect(ok('PUT', `${R}/pulls/7/merge`, body)).toMatchObject({ ok: false, status: 403 });
     expect(ok('PUT', `${R}/pulls/7/merge`, body, admin)).toEqual({ ok: true });
     expect(ok('PUT', `${R}/pulls/7/merge`, body, { email: 'SECOND@example.org' })).toEqual({ ok: true });
     expect(decide({ method: 'PUT', path: `${R}/pulls/7/merge`, body }, admin, { ...env, CMS_ADMINS: '' })).toMatchObject({ ok: false, status: 403 });
     expect(decide({ method: 'PUT', path: `${R}/pulls/7/merge`, body }, { email: '' }, { ...env, CMS_ADMINS: 'a@b.org,,' })).toMatchObject({ ok: false, status: 403 });
+  });
+});
+
+describe('merge checks (I1, M2)', () => {
+  it('refuses an admin merge without a full git sha', () => {
+    for (const body of [{}, { sha: 'abc' }, { sha: 'A'.repeat(40) }, { sha: 1 }, null]) {
+      expect(ok('PUT', `${R}/pulls/7/merge`, body, admin), JSON.stringify(body)).toMatchObject({ ok: false, status: 403 });
+    }
+  });
+
+  const file = (filename: string, extra: Record<string, unknown> = {}) => ({ filename, status: 'modified', ...extra });
+  it('accepts a compare whose files are all content files', () => {
+    expect(isAllowedCompare({ files: [file('src/content/posts/2026-12-18-x.md'), file('public/uploads/cms/a.jpg', { status: 'added' })] })).toBe(true);
+    expect(isAllowedCompare({ files: [file('src/content/markers/1.json', { status: 'renamed', previous_filename: 'src/content/markers/2.json' })] })).toBe(true);
+  });
+  it('refuses any non-content file, a rename out of code, a truncated or malformed list', () => {
+    expect(isAllowedCompare({ files: [file('src/content/posts/a.md'), file('functions/api/debug.ts', { status: 'added' })] })).toBe(false);
+    expect(isAllowedCompare({ files: [file('src/content/posts/a.md', { status: 'renamed', previous_filename: 'functions/auth.ts' })] })).toBe(false);
+    expect(isAllowedCompare({ files: Array.from({ length: 300 }, (_, i) => file(`src/content/posts/${i}.md`)) })).toBe(false);
+    expect(isAllowedCompare({ files: Array.from({ length: 299 }, (_, i) => file(`src/content/posts/${i}.md`)) })).toBe(true);
+    for (const bad of [null, {}, { files: 'x' }, { files: [null] }, { files: [{}] }, { files: [file('src/content/posts/a.md', { previous_filename: 5 })] }]) {
+      expect(isAllowedCompare(bad), JSON.stringify(bad)).toBe(false);
+    }
+  });
+  it('re-serialises the merge body as a squash merge, keeping sha and commit message', () => {
+    expect(mergeBody({ sha: SHA, commit_message: 'Merged on Decap CMS.', merge_method: 'merge', extra: 1 })).toEqual({
+      sha: SHA, commit_message: 'Merged on Decap CMS.', merge_method: 'squash',
+    });
+    expect(mergeBody({ sha: SHA })).toEqual({ sha: SHA, merge_method: 'squash' });
   });
 });
 

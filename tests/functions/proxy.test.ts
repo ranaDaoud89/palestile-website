@@ -224,6 +224,11 @@ describe('policy enforcement', () => {
   });
 });
 
+const compareResponse = (files: string[], extra: Record<string, unknown>[] = []) =>
+  new Response(JSON.stringify({ status: 'ahead', files: [...files.map((filename) => ({ filename, status: 'modified' })), ...extra] }), {
+    headers: { 'Content-Type': 'application/json' },
+  });
+
 describe('pull request head check (R6b)', () => {
   const prResponse = (headRef: string, baseRef = 'main') =>
     new Response(JSON.stringify({ number: 5, head: { ref: headRef, repo: { full_name: REPO } }, base: { ref: baseRef } }), {
@@ -232,9 +237,15 @@ describe('pull request head check (R6b)', () => {
 
   it('lets an admin merge a cms/* PR after checking it', async () => {
     upstream = (c) => (c.method === 'GET' ? prResponse('cms/posts/x') : new Response('{"merged":true}', { headers: { 'Content-Type': 'application/json' } }));
-    const res = await call(`${R}/pulls/5/merge`, { method: 'PUT', body: '{"sha":"abc","merge_method":"merge"}', token: await session('Owner@Example.org') });
+    const prev = upstream;
+    upstream = (c) => (c.url.includes('/compare/') ? compareResponse(['src/content/posts/x.md']) : prev(c));
+    const res = await call(`${R}/pulls/5/merge`, { method: 'PUT', body: `{"sha":"${SHA}","merge_method":"merge"}`, token: await session('Owner@Example.org') });
     expect(res.status).toBe(200);
-    expect(calls.map((c) => `${c.method} ${new URL(c.url).pathname}`)).toEqual([`GET /repos/${REPO}/pulls/5`, `PUT /repos/${REPO}/pulls/5/merge`]);
+    expect(calls.map((c) => `${c.method} ${new URL(c.url).pathname}`)).toEqual([
+      `GET /repos/${REPO}/pulls/5`,
+      `GET /repos/${REPO}/compare/main...${SHA}`,
+      `PUT /repos/${REPO}/pulls/5/merge`,
+    ]);
     expect(calls[0].headers.get('Authorization')).toBe(`Bearer ${BOT}`);
   });
 
@@ -441,5 +452,82 @@ describe('cms ref verification against main\'s full tree (C1)', () => {
     const res = await call(`${R}/git/refs/heads/cms%2Fposts%2Fx`, { method: 'DELETE' });
     expect(res.status).toBe(204);
     expect(calls.map((c) => c.method)).toEqual(['DELETE']);
+  });
+});
+
+describe('publish checks the diff GitHub will squash (I1)', () => {
+  const prResponse = () =>
+    new Response(JSON.stringify({ number: 5, head: { ref: 'cms/posts/x', repo: { full_name: REPO } }, base: { ref: 'main' } }), {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  const merged = () => new Response('{"merged":true}', { headers: { 'Content-Type': 'application/json' } });
+  const admin = () => session('owner@example.org');
+  const mergeBody = (sha = SHA) => JSON.stringify({ commit_message: 'Automatically generated. Merged on Decap CMS.', sha, merge_method: 'squash' });
+  const route = (compare: () => Response) => (c: Call) =>
+    c.method !== 'GET' ? merged() : c.url.includes('/compare/') ? compare() : prResponse();
+
+  it('old-parent attack: the compare brings back a deleted code file, so the merge is refused and not forwarded', async () => {
+    upstream = route(() => compareResponse(['src/content/posts/x.md', 'functions/api/debug.ts']));
+    const res = await call(`${R}/pulls/5/merge`, { method: 'PUT', body: mergeBody(), token: await admin() });
+    expect(res.status).toBe(403);
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
+    const cmp = calls.find((c) => c.url.includes('/compare/'))!;
+    expect(cmp.url).toBe(`https://api.github.com/repos/${REPO}/compare/main...${SHA}`);
+    expect(cmp.headers.get('Authorization')).toBe(`Bearer ${BOT}`);
+  });
+
+  it('refuses a rename whose old name is outside the content folders', async () => {
+    upstream = route(() => compareResponse([], [{ filename: 'src/content/posts/x.md', previous_filename: 'functions/auth.ts', status: 'renamed' }]));
+    expect((await call(`${R}/pulls/5/merge`, { method: 'PUT', body: mergeBody(), token: await admin() })).status).toBe(403);
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
+  });
+
+  it('forwards an allowlisted-only diff with the same sha it checked, as a squash merge', async () => {
+    upstream = route(() => compareResponse(['src/content/posts/x.md', 'public/uploads/cms/a.jpg']));
+    const res = await call(`${R}/pulls/5/merge`, { method: 'PUT', body: mergeBody(), token: await admin() });
+    expect(res.status).toBe(200);
+    const put = calls.find((c) => c.method === 'PUT')!;
+    expect(JSON.parse(put.body!)).toEqual({ commit_message: 'Automatically generated. Merged on Decap CMS.', sha: SHA, merge_method: 'squash' });
+  });
+
+  it('forces merge_method squash even if the browser asks for another (M2)', async () => {
+    upstream = route(() => compareResponse(['src/content/posts/x.md']));
+    const body = JSON.stringify({ sha: SHA, commit_message: 'm', merge_method: 'merge' });
+    expect((await call(`${R}/pulls/5/merge`, { method: 'PUT', body, token: await admin() })).status).toBe(200);
+    expect(JSON.parse(calls.find((c) => c.method === 'PUT')!.body!)).toEqual({ sha: SHA, commit_message: 'm', merge_method: 'squash' });
+  });
+
+  it.each([
+    ['a truncated file list', () => compareResponse(Array.from({ length: 300 }, (_, i) => `src/content/posts/${i}.md`))],
+    ['a failed compare', () => new Response('{"message":"Not Found"}', { status: 404, headers: { 'Content-Type': 'application/json' } })],
+    ['a malformed compare', () => new Response('{"files":"nope"}', { headers: { 'Content-Type': 'application/json' } })],
+    ['a body that is not JSON', () => new Response('<html>', { headers: { 'Content-Type': 'text/html' } })],
+  ])('refuses with 403 on %s', async (_n, compare) => {
+    upstream = route(compare);
+    expect((await call(`${R}/pulls/5/merge`, { method: 'PUT', body: mergeBody(), token: await admin() })).status).toBe(403);
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
+  });
+
+  it('refuses a merge without a full sha before calling GitHub', async () => {
+    upstream = route(() => compareResponse(['src/content/posts/x.md']));
+    for (const body of ['{}', '{"sha":"abc"}', JSON.stringify({ sha: `${SHA.slice(0, 39)}/` })]) {
+      expect((await call(`${R}/pulls/5/merge`, { method: 'PUT', body, token: await admin() })).status).toBe(403);
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it('still refuses an editor, without calling GitHub', async () => {
+    upstream = route(() => compareResponse(['src/content/posts/x.md']));
+    expect((await call(`${R}/pulls/5/merge`, { method: 'PUT', body: mergeBody() })).status).toBe(403);
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('query strings (M1)', () => {
+  it('drops the query string on writes and keeps it on reads', async () => {
+    await call(`${R}/git/blobs?evil=1`, { method: 'POST', body: '{"content":"x","encoding":"utf-8"}' });
+    expect(calls[0].url).toBe(`https://api.github.com/repos/${REPO}/git/blobs`);
+    await call(`${R}/contents/src?ref=main`);
+    expect(calls[1].url).toBe(`https://api.github.com/repos/${REPO}/contents/src?ref=main`);
   });
 });
