@@ -10,11 +10,14 @@
   --color-green: #349f61;     /* the green of the original site (WordPress palette custom-color-2); fills only, ink text on it */
   --color-green-light: #4db97a;/* hover on green */
   --color-ink-lift: #2a2219;  /* hover on black */
+  --color-cream: #f1eada;     /* header field; matches the logo image's own background */
+  --color-brown: #754b30;     /* wordmark and nav brown of the original site */
   --color-grout: rgb(21 17 13 / 0.22);
 
   --font-display: 'Kufam Variable', 'Noto Kufi Arabic', system-ui, sans-serif;
   --font-body: 'Readex Pro Variable', system-ui, sans-serif;
 
+  --header-h: 12rem;          /* measured header height; map and slideshow fill the rest of the viewport */
   --tile: clamp(64px, 11vw, 148px); /* one floor tile; layouts snap to multiples of it */
   --space-1: 0.5rem;
   --space-2: 1rem;
@@ -24,3 +27,5 @@
   --measure: 66ch;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+@media (max-width: 40rem) { :root { --header-h: 8rem; } }
