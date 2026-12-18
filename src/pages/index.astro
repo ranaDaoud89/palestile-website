@@ -2,8 +2,10 @@
 import Base from '../layouts/Base.astro';
 import { getCollection } from 'astro:content';
 import { pageByWpId } from '../lib/content';
-import markers from '../data/markers.json';
+import { loadMarkers } from '../lib/marker-collection';
 import Slideshow from '../components/Slideshow.astro';
+
+const markers = await loadMarkers();
 
 const slides = [
   'لفرشتلك الأرض ورد: المعنى الحرفي',

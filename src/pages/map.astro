@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getCollection } from 'astro:content';
-import baseMarkers from '../data/markers.json';
+import { loadMarkers } from '../lib/marker-collection';
 import sharp from 'sharp';
 import { arabicAddress } from '../lib/markers';
 
@@ -14,7 +14,8 @@ const firstImage = async (slug?: string) => {
   const e = slug ? entries.find((x) => x.data.slug === slug) : undefined;
   for (const m of e?.body?.matchAll(/\((\/uploads\/[^)\s]+\.webp)\)/g) ?? []) if (await isPhoto(m[1])) return m[1];
 };
-const markers = await Promise.all(baseMarkers.map(async (m) => ({ ...m, address: arabicAddress(m.address), image: await firstImage((m as any).pageSlug) })));
+const baseMarkers = await loadMarkers();
+const markers = await Promise.all(baseMarkers.map(async (m) => ({ ...m, address: arabicAddress(m.address), image: await firstImage(m.pageSlug) })));
 
 const labels = { house: 'بيوت', artist: 'فنانون', factory: 'مصانع', cultural: 'نشاطات ثقافية' } as const;
 const kinds = Object.keys(labels) as (keyof typeof labels)[];

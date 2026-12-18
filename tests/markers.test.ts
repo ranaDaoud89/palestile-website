@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
+import { readMarkers } from './helpers/markers';
 import { normalizeTitle, matchPage, cleanAddress, parseMarkerLink, type Marker } from '../src/lib/markers';
 
 const pages = [
@@ -63,8 +64,8 @@ describe('parseMarkerLink', () => {
   });
 });
 
-describe('markers.json', () => {
-  const markers: Marker[] = JSON.parse(readFileSync('src/data/markers.json', 'utf8'));
+describe('marker collection', () => {
+  const markers: Marker[] = readMarkers();
   it('has markers in all 4 categories', () => {
     expect(new Set(markers.map((m) => m.category)).size).toBe(4);
   });
@@ -80,8 +81,8 @@ describe('markers.json', () => {
   });
 });
 
-describe('markers.json links', () => {
-  const markers: Marker[] = JSON.parse(readFileSync('src/data/markers.json', 'utf8'));
+describe('marker collection links', () => {
+  const markers: Marker[] = readMarkers();
   const by = (t: string) => markers.find((m) => m.title === t)!;
   it('keeps the page links WordPress had for places whose title differs from the page title', () => {
     expect(by('بيت عائلة الشخاشير').pageSlug).toBe('بيت-عائلة-الشخشير');

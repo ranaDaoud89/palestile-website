@@ -6,7 +6,7 @@ import { entryPath } from '../lib/paths';
 import { archiveImages } from '../lib/archive-images';
 import { neighbors, sortArchive } from '../lib/archive-nav';
 import { arabicAddress } from '../lib/markers';
-import markers from '../data/markers.json';
+import { loadMarkers } from '../lib/marker-collection';
 
 const KINDS = { house: 'بيت', artist: 'فنان', factory: 'مصنع', cultural: 'نشاط ثقافي' } as const;
 
@@ -25,7 +25,8 @@ export async function getStaticPaths() {
 
 const { entry, kind, prev, next } = Astro.props;
 const { Content } = await render(entry);
-const place = markers.find((m) => (m as any).pageSlug === entry.data.slug);
+const markers = await loadMarkers();
+const place = markers.find((m) => m.pageSlug === entry.data.slug);
 const address = arabicAddress(place?.address);
 const cover = kind === 'post' ? (entry.data.cover ?? (await archiveImages()).get(entryPath(entry.data))) : undefined;
 ---

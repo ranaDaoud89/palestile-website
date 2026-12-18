@@ -14,4 +14,15 @@ const schema = z.object({
 export const collections = {
   pages: defineCollection({ loader: glob({ pattern: '*.md', base: './src/content/pages' }), schema }),
   posts: defineCollection({ loader: glob({ pattern: '*.md', base: './src/content/posts' }), schema }),
+  markers: defineCollection({
+    loader: glob({ pattern: '*.json', base: './src/content/markers' }),
+    schema: z.object({
+      title: z.string(),
+      category: z.enum(['house', 'artist', 'factory', 'cultural']),
+      location: z.string(),
+      address: z.string().optional(),
+      pageSlug: z.string().optional(),
+      externalUrl: z.string().optional(),
+    }),
+  }),
 };
