@@ -27,7 +27,7 @@ A Palestinian-run, Arabic-first archive that documents the tiles through places 
 - Arabic only for now (RTL); English may come later.
 - 50 unique map markers (WordPress stored 94 records, each place twice) in four categories: house (بيت), artist (فنان), factory (مصنع), cultural activity (نشاط ثقافي).
 - 43 pages, 61 archive articles, images already migrated to /uploads.
-- Static site; content edited through Claude Code, no CMS at launch.
+- Static site; content edited through Claude Code or, for markers, archive posts and articles, through the Decap CMS at /admin/ (see docs/cms.md).
 
 ## Brand Commitments
 
@@ -35,7 +35,7 @@ Name PALESTILE. Current site colors: indigo #463497, cream #fdf6dd / #f1eada, oc
 
 ## Evidence on Hand
 
-Real photos of tiles, houses, factories and artists in public/uploads; category map icons in public/icons; marker data in src/data/markers.json. No testimonials or press are on file; none may be invented.
+Real photos of tiles, houses, factories and artists in public/uploads; category map icons in public/icons; marker data in src/content/markers/*.json. No testimonials or press are on file; none may be invented.
 
 ## Product Principles
 
