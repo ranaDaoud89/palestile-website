@@ -3,6 +3,7 @@ backend:
   name: github
   repo: ranaDaoud89/palestile-website
   branch: main
+  squash_merges: true # Publish sends merge_method "squash"; main allows squash merges only
   api_root: /api/github
   auth_endpoint: /auth
 

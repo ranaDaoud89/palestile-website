@@ -25,6 +25,8 @@ describe('Decap config', () => {
     expect(config.backend.auth_endpoint).toBe('/auth');
     // an empty base_url would make Decap fall back to api.netlify.com; index.html sets it at runtime
     expect(config.backend.base_url).toBeUndefined();
+    // publishing sends merge_method: 'squash' only with this option (main allows squash merges only)
+    expect(config.backend.squash_merges).toBe(true);
     expect(html).toMatch(/base_url:\s*window\.location\.origin/);
   });
 

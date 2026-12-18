@@ -192,6 +192,12 @@ describe('decide: pull requests', () => {
     expect(ok('PATCH', `${R}/pulls/abc`, { state: 'closed' })).toMatchObject({ ok: false });
   });
 
+  it('accepts the exact squash-merge body Decap 3.20.0 sends (squash_merges: true)', () => {
+    const body = { commit_message: 'Automatically generated. Merged on Decap CMS.', sha: 'a'.repeat(40), merge_method: 'squash' };
+    expect(ok('PUT', `${R}/pulls/7/merge`, body, admin)).toEqual({ ok: true });
+    expect(ok('PUT', `${R}/pulls/7/merge`, body)).toMatchObject({ ok: false, status: 403 });
+  });
+
   it('allows merging only for admins', () => {
     const body = { commit_message: 'm', sha: 'abc', merge_method: 'merge' };
     expect(ok('PUT', `${R}/pulls/7/merge`, body)).toMatchObject({ ok: false, status: 403 });

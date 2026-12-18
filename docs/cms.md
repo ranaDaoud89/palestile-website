@@ -39,7 +39,7 @@
 - [ ] Require a pull request before merging.
 - [ ] Require at least 1 approval (مديرة).
 - [ ] ممنوع الـ direct push (ما تسمحي بتجاوز القواعد حتى للمديرات إن أمكن).
-- [ ] اسمحي بـ **Squash merge فقط** (Settings ← General ← Pull Requests: ألغي Merge commit وRebase). هيك أي كود قديم على فرع cms ما بيدخل تاريخ `main`.
+- [ ] اسمحي بـ **Squash merge فقط** (Settings ← General ← Pull Requests: ألغي Merge commit وRebase). هيك أي كود قديم على فرع cms ما بيدخل تاريخ `main`. زر Publish بـ Decap بيرسل `merge_method: squash` بسبب المفتاح `squash_merges: true` تحت `backend:` بـ `public/admin/config.yml`؛ لا تشيليه، وإلا GitHub بيرفض الدمج (405) بعد تعطيل الـ merge commits.
 
 عند مراجعة أي طلب دمج، افتحي تبويب **Files changed**: لازم يحتوي فقط على ملفات من:
 - `src/content/markers/`
