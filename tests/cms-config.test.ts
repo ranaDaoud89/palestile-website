@@ -1,18 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
+import { slugPart } from '../src/lib/paths';
 
 const config = parse(readFileSync('public/admin/config.yml', 'utf8'));
 const html = readFileSync('public/admin/index.html', 'utf8');
 const schemaSrc = readFileSync('src/content.config.ts', 'utf8');
+const entrySchemaSrc = readFileSync('src/lib/entry-schema.ts', 'utf8');
 
 const collection = (name: string) => config.collections.find((c: any) => c.name === name);
 const field = (c: any, name: string) => c.fields.find((f: any) => f.name === name);
 const names = (c: any): string[] => c.fields.map((f: any) => f.name);
 
 /** Keys of the z.object({...}) that follows `marker` in src/content.config.ts. */
-function schemaKeys(marker: string): string[] {
-  const block = schemaSrc.slice(schemaSrc.indexOf(marker));
+function schemaKeys(marker: string, src = schemaSrc): string[] {
+  const block = src.slice(src.indexOf(marker));
   const body = block.slice(block.indexOf('z.object({') + 10, block.search(/\n\s*\}\)[,;]/));
   return [...body.matchAll(/^\s*(\w+)\s*:/gm)].map((m) => m[1]);
 }
@@ -78,12 +80,17 @@ describe('Decap config', () => {
     for (const f of ['title', 'slug', 'date', 'cover', 'body', 'wpId', 'oldPath']) expect(names(c)).toContain(f);
     // slug must contain a real letter/digit, so empty or symbol-only slugs are refused
     const [re] = field(c, 'slug').pattern;
-    const rx = new RegExp(re);
+    const rx = new RegExp(re); // Decap builds the pattern without flags
     expect(rx.test('صورة-من-معرض')).toBe(true);
     expect(rx.test('opening-2026')).toBe(true);
-    expect(rx.test('---')).toBe(false);
-    expect(rx.test('')).toBe(false);
-    const keys = schemaKeys('const schema');
+    expect(rx.test('٢٠٢٦')).toBe(true);
+    for (const bad of ['---', '', '؟', '،؛', '؟-؟', '\u064B']) expect(rx.test(bad), JSON.stringify(bad)).toBe(false);
+    // same rule as entryPath: whatever the pattern accepts survives the route sanitiser
+    for (let cp = 0; cp <= 0xffff; cp++) {
+      const ch = String.fromCharCode(cp);
+      if (rx.test(ch)) expect(slugPart(ch), `U+${cp.toString(16)}`).not.toBe('');
+    }
+    const keys = schemaKeys('export const entrySchema', entrySchemaSrc);
     for (const n of names(c).filter((n: string) => n !== 'body')) expect(keys, `posts.${n} not in schema`).toContain(n);
   });
 

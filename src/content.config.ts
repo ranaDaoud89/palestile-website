@@ -2,21 +2,14 @@ import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { externalUrlSchema } from './lib/marker-entry';
 import { articleSchema } from './lib/articles';
-import { postDateSchema } from './lib/date-field';
+import { entrySchema, fileId } from './lib/entry-schema';
 
-const schema = z.object({
-  title: z.string(),
-  slug: z.string(),
-  wpId: z.number().optional(),
-  date: postDateSchema,
-  category: z.enum(['archive', 'blog']).optional(),
-  oldPath: z.string().optional(),
-  cover: z.string().optional(),
-});
+// pages and posts: see src/lib/entry-schema.ts (date format, oldPath rules, blank hidden fields)
+const schema = entrySchema;
 
 export const collections = {
-  pages: defineCollection({ loader: glob({ pattern: '*.md', base: './src/content/pages' }), schema }),
-  posts: defineCollection({ loader: glob({ pattern: '*.md', base: './src/content/posts' }), schema }),
+  pages: defineCollection({ loader: glob({ pattern: '*.md', base: './src/content/pages', generateId: fileId }), schema }),
+  posts: defineCollection({ loader: glob({ pattern: '*.md', base: './src/content/posts', generateId: fileId }), schema }),
   articles: defineCollection({ loader: glob({ pattern: '*.json', base: './src/content/articles' }), schema: articleSchema }),
   markers: defineCollection({
     loader: glob({ pattern: '*.json', base: './src/content/markers' }),
