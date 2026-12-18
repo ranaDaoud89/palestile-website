@@ -9,6 +9,16 @@ describe('sortArchive', () => {
     const sorted = sortArchive([post(1, '2026-01-01'), post(3, '2026-02-01'), post(2, '2026-02-01')]);
     expect(sorted.map((p) => p.data.wpId)).toEqual([3, 2, 1]);
   });
+  it('ranks a same-day post without wpId after one with a wpId, whatever the input order', () => {
+    const fresh = { data: { date: '2026-02-01', oldPath: '/new/' } };
+    const old = post(5, '2026-02-01');
+    const a = sortArchive([fresh, old]);
+    const b = sortArchive([old, fresh]);
+    expect(a.map((p) => p.data.oldPath)).toEqual(['/p5/', '/new/']);
+    expect(b.map((p) => p.data.oldPath)).toEqual(['/p5/', '/new/']);
+    const list = a.map((p) => ({ href: p.data.oldPath }));
+    expect(neighbors(list, '/new/')).toEqual({ prev: list[0], next: undefined });
+  });
 });
 
 describe('neighbors', () => {
