@@ -1,0 +1,84 @@
+# Decap CMS. base_url is added at runtime by index.html (window.location.origin).
+backend:
+  name: github
+  repo: ranaDaoud89/palestile-website
+  branch: main
+  api_root: /api/github
+  auth_endpoint: /auth
+
+publish_mode: editorial_workflow
+locale: ar
+
+media_folder: public/uploads/cms
+public_folder: /uploads/cms
+media_library:
+  config:
+    max_file_size: 1500000 # bytes (1500 KB)
+
+slug:
+  encoding: unicode
+  clean_accents: false
+
+collections:
+  - name: markers
+    label: أماكن الخريطة
+    label_singular: مكان
+    folder: src/content/markers
+    extension: json
+    format: json
+    create: true
+    identifier_field: title
+    slug: '{{title}}'
+    summary: '{{title}}'
+    fields:
+      - { name: title, label: الاسم, widget: string }
+      - name: category
+        label: التصنيف
+        widget: select
+        options:
+          - { label: بيت, value: house }
+          - { label: فنان, value: artist }
+          - { label: مصنع, value: factory }
+          - { label: مؤسسة ثقافية, value: cultural }
+      - { name: location, label: الموقع على الخريطة, widget: map, hint: 'اضغطي على الخريطة لتحديد المكان' }
+      - { name: address, label: العنوان, widget: string, required: false }
+      - { name: pageSlug, label: معرّف الصفحة المرتبطة, widget: string, required: false, hint: 'اتركيه فارغاً إن لم توجد صفحة عن هذا المكان' }
+      - { name: externalUrl, label: رابط خارجي, widget: string, required: false, hint: 'يبدأ بـ http:// أو https://', pattern: ['^https?://\S+$', 'يجب أن يبدأ الرابط بـ http:// أو https://'] }
+
+  - name: posts
+    label: الأرشيف
+    label_singular: مادة أرشيفية
+    folder: src/content/posts
+    extension: md
+    format: frontmatter
+    create: true
+    filter: { field: category, value: archive }
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    summary: '{{title}}'
+    fields:
+      - { name: title, label: العنوان, widget: string }
+      - name: slug
+        label: الرابط المختصر
+        widget: string
+        hint: 'حروف أو أرقام، مثل: معرض-حالة-ذاتية'
+        pattern: ['[A-Za-z0-9؀-ۿ]', 'يجب أن يحتوي الرابط على حرف أو رقم واحد على الأقل']
+      - { name: date, label: التاريخ, widget: datetime, format: 'YYYY-MM-DDTHH:mm:ss', date_format: 'YYYY-MM-DD', time_format: 'HH:mm' }
+      - { name: category, label: التصنيف, widget: hidden, default: archive }
+      - { name: cover, label: صورة الغلاف, widget: image, required: false, hint: 'صورة بعرض 1600 بكسل أو أقل' }
+      - { name: body, label: النص, widget: markdown }
+
+  - name: articles
+    label: مقالات صحفية
+    label_singular: مقال
+    folder: src/content/articles
+    extension: json
+    format: json
+    create: true
+    identifier_field: title
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    summary: '{{title}}'
+    fields:
+      - { name: title, label: العنوان, widget: string }
+      - { name: url, label: رابط المقال, widget: string, hint: 'يبدأ بـ http:// أو https://', pattern: ['^https?://\S+$', 'يجب أن يبدأ الرابط بـ http:// أو https://'] }
+      - { name: image, label: صورة, widget: image, required: false, hint: 'صورة بعرض 1600 بكسل أو أقل' }
+      - { name: date, label: التاريخ, widget: datetime, format: 'YYYY-MM-DD', time_format: false, required: false }

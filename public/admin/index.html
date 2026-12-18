@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>إدارة المحتوى | PALESTILE</title>
+  </head>
+  <body>
+    <script src="https://unpkg.com/decap-cms@3.20.0/dist/decap-cms.js"></script>
+    <script>
+      // Decap merges this over config.yml. base_url must be this origin: left empty,
+      // the GitHub backend would send the login to api.netlify.com.
+      CMS.init({ config: { backend: { base_url: window.location.origin } } });
+    </script>
+  </body>
+</html>
