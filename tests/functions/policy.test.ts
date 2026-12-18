@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest, isAllowedContentPath, refShaToVerify, isAllowedCompare } from '../../functions/_lib/policy';
+import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest, isAllowedContentPath, refShaToVerify, isAllowedTreeDiff } from '../../functions/_lib/policy';
+import { blob, mainFiles, treeResponse, hex40 } from './helpers';
 
 const SHA = 'a'.repeat(40);
 
@@ -326,25 +327,52 @@ describe('refShaToVerify', () => {
   });
 });
 
-describe('isAllowedCompare', () => {
-  const f = (filename: string, extra: Record<string, unknown> = {}) => ({ filename, status: 'added', ...extra });
-  it('accepts a comparison that only touches content files', () => {
-    expect(isAllowedCompare({ status: 'ahead', files: [f('src/content/posts/2026-12-18-معرض.md'), f('public/uploads/cms/صورة.jpg')] })).toBe(true);
-    expect(isAllowedCompare({ status: 'identical', files: [] })).toBe(true);
-    expect(isAllowedCompare({ status: 'ahead', files: [f('src/content/markers/b.json', { status: 'renamed', previous_filename: 'src/content/markers/a.json' })] })).toBe(true);
+describe('isAllowedTreeDiff (branch tree vs main tree)', () => {
+  const MAIN = mainFiles();
+  const t = (files: typeof MAIN, side: string, truncated = false) => treeResponse(hex40(side), files, side, truncated);
+  const diff = (branch: typeof MAIN, main = MAIN) => isAllowedTreeDiff(t(branch, 'branch'), t(main, 'main'));
+
+  it('allows identical trees, a new post, an edited marker and a deleted marker', () => {
+    expect(diff(MAIN)).toBe(true);
+    expect(diff([...MAIN, blob('src/content/posts/2026-12-18-معرض-حالة-ذاتية.md'), blob('public/uploads/cms/بلاط.jpg')])).toBe(true);
+    expect(diff(MAIN.map((f) => (f.path === 'src/content/markers/3.json' ? blob(f.path, 'v2') : f)))).toBe(true);
+    expect(diff(MAIN.filter((f) => f.path !== 'src/content/markers/1.json'))).toBe(true);
   });
-  it('refuses any file outside the allowlist, including a rename source', () => {
-    expect(isAllowedCompare({ status: 'ahead', files: [f('src/content/posts/a.md'), f('functions/leak.ts')] })).toBe(false);
-    expect(isAllowedCompare({ status: 'ahead', files: [f('functions/auth.ts', { status: 'removed' })] })).toBe(false);
-    expect(isAllowedCompare({ status: 'ahead', files: [f('src/content/posts/a.md', { status: 'renamed', previous_filename: 'functions/auth.ts' })] })).toBe(false);
+
+  it('refuses old or extra code, deletions of code and edits to pages', () => {
+    expect(diff([...MAIN, blob('functions/leak.ts')])).toBe(false);
+    expect(diff(MAIN.map((f) => (f.path === 'functions/api/github/[[path]].ts' ? blob(f.path, 'old-proxy') : f)))).toBe(false);
+    expect(diff(MAIN.filter((f) => f.path !== 'package.json'))).toBe(false);
+    expect(diff(MAIN.map((f) => (f.path === 'src/content/pages/5.md' ? blob(f.path, 'v2') : f)))).toBe(false);
   });
-  it('fails closed on truncated or malformed comparisons', () => {
-    const many = Array.from({ length: 300 }, (_, i) => f(`src/content/posts/${i}.md`));
-    expect(isAllowedCompare({ status: 'ahead', files: many })).toBe(false);
-    expect(isAllowedCompare({ status: 'ahead' })).toBe(false);
-    expect(isAllowedCompare({ status: 'ahead', files: 'x' })).toBe(false);
-    expect(isAllowedCompare({ status: 'ahead', files: [{}] })).toBe(false);
-    expect(isAllowedCompare(null)).toBe(false);
+
+  it('judges main moving on: allowed content is fine, other changes are not', () => {
+    expect(diff(MAIN, [...MAIN, blob('src/content/articles/99.json')])).toBe(true);
+    expect(diff(MAIN, MAIN.map((f) => (f.path === 'astro.config.mjs' ? blob(f.path, 'v2') : f)))).toBe(false);
+  });
+
+  it('refuses symlinks, executables and submodules, even at allowed paths', () => {
+    expect(diff([...MAIN, blob('src/content/posts/link.md', 'v1', '120000')])).toBe(false);
+    expect(diff([...MAIN, blob('src/content/posts/run.md', 'v1', '100755')])).toBe(false);
+    expect(diff([...MAIN, { path: 'src/content/posts/sub.md', mode: '160000', type: 'commit', sha: hex40('c') }])).toBe(false);
+    expect(diff(MAIN.map((f) => (f.path === 'src/content/posts/100.md' ? { ...f, mode: '120000' } : f)))).toBe(false);
+  });
+
+  it('ignores directory entries themselves', () => {
+    // treeResponse gives every directory a different id on each side; identical files still pass.
+    expect(isAllowedTreeDiff(treeResponse(hex40('a'), MAIN, 'a'), treeResponse(hex40('b'), MAIN, 'b'))).toBe(true);
+  });
+
+  it('fails closed on truncated or malformed trees', () => {
+    expect(isAllowedTreeDiff(t(MAIN, 'branch', true), t(MAIN, 'main'))).toBe(false);
+    expect(isAllowedTreeDiff(t(MAIN, 'branch'), t(MAIN, 'main', true))).toBe(false);
+    expect(isAllowedTreeDiff({ sha: 'x' }, t(MAIN, 'main'))).toBe(false);
+    expect(isAllowedTreeDiff({ tree: 'x' }, t(MAIN, 'main'))).toBe(false);
+    expect(isAllowedTreeDiff({ tree: [{ path: 'a' }] }, t(MAIN, 'main'))).toBe(false);
+    expect(isAllowedTreeDiff(null, t(MAIN, 'main'))).toBe(false);
+    const dup = t(MAIN, 'branch');
+    dup.tree.push({ ...dup.tree[dup.tree.length - 1] });
+    expect(isAllowedTreeDiff(dup, t(MAIN, 'main'))).toBe(false);
   });
 });
 

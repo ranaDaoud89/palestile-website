@@ -19,8 +19,7 @@ export const CONTENT_FILE_RULES: ReadonlyArray<{ folder: string; ext: RegExp }> 
   // Raster images only: SVG/HTML uploads would be served from the site (stored XSS) and are refused.
   { folder: 'public/uploads/cms/', ext: /^(jpe?g|png|webp|gif|avif)$/i },
 ];
-const MAX_COMPARE_FILES = 300;
-const GIT_SHA = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
+export const GIT_SHA = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 const CMS_LABEL_PREFIX = 'decap-cms/';
 
 const ALLOW: Decision = { ok: true };
@@ -78,21 +77,42 @@ export function isAllowedContentPath(p: unknown): boolean {
   return dot > 0 && rule.ext.test(name.slice(dot + 1));
 }
 
+type TreeItem = { mode: string; type: string; sha: string };
+
+/** path -> file entry for a complete recursive tree response; directory entries are skipped. */
+function fileMap(tree: unknown): Map<string, TreeItem> | null {
+  if (!isPlainObject(tree) || tree.truncated !== false || !Array.isArray(tree.tree)) return null;
+  const map = new Map<string, TreeItem>();
+  for (const e of tree.tree as unknown[]) {
+    if (!isPlainObject(e)) return null;
+    const { path, mode, type, sha } = e;
+    if (typeof path !== 'string' || typeof mode !== 'string' || typeof type !== 'string' || typeof sha !== 'string') return null;
+    if (type === 'tree') continue;
+    if (map.has(path)) return null;
+    map.set(path, { mode, type, sha });
+  }
+  return map;
+}
+
 /**
- * True only for a complete GitHub comparison (compare/main...<sha>) whose every changed file,
- * and every rename source, is on the allowlist. GitHub lists at most 300 files: 300 means it may
- * be truncated, so it is refused.
+ * Compares a branch commit's full tree with main's current full tree (both GitHub
+ * `git/trees/<sha>?recursive=1` responses). Every file that differs (only on one side, or a
+ * different sha, mode or type) must be on the content allowlist, and what the branch holds there
+ * must be a regular file. Truncated or malformed trees fail closed.
  */
-export function isAllowedCompare(compare: unknown): boolean {
-  if (!isPlainObject(compare) || !Array.isArray(compare.files)) return false;
-  const files = compare.files as unknown[];
-  if (files.length >= MAX_COMPARE_FILES) return false;
-  return files.every(
-    (f) =>
-      isPlainObject(f) &&
-      isAllowedContentPath(f.filename) &&
-      (f.previous_filename === undefined || isAllowedContentPath(f.previous_filename)),
-  );
+export function isAllowedTreeDiff(branchTree: unknown, mainTree: unknown): boolean {
+  const branch = fileMap(branchTree);
+  const main = fileMap(mainTree);
+  if (!branch || !main) return false;
+  for (const [path, e] of branch) {
+    const m = main.get(path);
+    if (m && m.sha === e.sha && m.mode === e.mode && m.type === e.type) continue;
+    if (!isAllowedContentPath(path) || e.mode !== '100644' || e.type !== 'blob') return false;
+  }
+  for (const path of main.keys()) {
+    if (!branch.has(path) && !isAllowedContentPath(path)) return false;
+  }
+  return true;
 }
 
 /** For ref creations and updates, the commit sha the proxy must compare against main first. */

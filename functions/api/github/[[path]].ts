@@ -1,7 +1,8 @@
 // /api/github/*: Decap's GitHub API root. Checks the CMS session and the policy, then forwards
 // to api.github.com with the bot token, which never leaves this function.
 import { verifySession } from '../../_lib/session';
-import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest, refShaToVerify, isAllowedCompare, BASE_BRANCH } from '../../_lib/policy';
+import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest, refShaToVerify, isAllowedTreeDiff, GIT_SHA, BASE_BRANCH } from '../../_lib/policy';
+import { isPlainObject } from '../../_lib/encoding';
 import { readEnv, json, MISCONFIGURED, type Ctx, type Env } from '../../_lib/env';
 
 const PREFIX = '/api/github';
@@ -88,17 +89,36 @@ async function isCmsPull(env: Env, number: number): Promise<boolean> {
   return isCmsPullRequest(await res.json().catch(() => null), env.GITHUB_REPO);
 }
 
-/**
- * Everything a cms/ ref would bring in relative to main must be on the content allowlist.
- * Fails closed: an error, a non-200 answer or a possibly truncated list all count as "no".
- */
-async function refChangesOnlyContent(env: Env, sha: string): Promise<boolean> {
-  const res = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/compare/${BASE_BRANCH}...${sha}`, {
+/** A proxy-internal GitHub read with the bot token; null unless it answers 200 with JSON. */
+async function botGet(env: Env, path: string): Promise<unknown> {
+  const res = await fetch(`${GITHUB}/repos/${env.GITHUB_REPO}/${path}`, {
     headers: botHeaders(env, 'application/vnd.github+json'),
     redirect: 'manual',
   });
-  if (res.status !== 200) return false;
-  return isAllowedCompare(await res.json().catch(() => null));
+  if (res.status !== 200) return null;
+  return res.json().catch(() => null);
+}
+
+const treeShaOf = (o: unknown): string | null => {
+  const sha = isPlainObject(o) && isPlainObject(o.tree) ? o.tree.sha : undefined;
+  return typeof sha === 'string' && GIT_SHA.test(sha) ? sha : null;
+};
+
+/**
+ * A cms/ ref may only point at a commit whose full tree equals main's current tree except for
+ * allowlisted content files. Comparing whole trees (not a merge-base diff) means a commit built
+ * on an old main cannot bring old code back. Any failure counts as "no".
+ */
+async function refTreeMatchesMain(env: Env, sha: string): Promise<boolean> {
+  const commit = await botGet(env, `git/commits/${sha}`);
+  if (!isPlainObject(commit) || commit.sha !== sha) return false;
+  const branchTree = treeShaOf(commit);
+  const main = await botGet(env, `branches/${BASE_BRANCH}`);
+  const mainCommit = isPlainObject(main) && isPlainObject(main.commit) ? main.commit.commit : undefined;
+  const mainTree = treeShaOf(mainCommit);
+  if (!branchTree || !mainTree) return false;
+  const [b, m] = await Promise.all([botGet(env, `git/trees/${branchTree}?recursive=1`), botGet(env, `git/trees/${mainTree}?recursive=1`)]);
+  return isAllowedTreeDiff(b, m);
 }
 
 export async function onRequest({ request, env: rawEnv }: Ctx): Promise<Response> {
@@ -149,7 +169,7 @@ export async function onRequest({ request, env: rawEnv }: Ctx): Promise<Response
     }
 
     const refSha = refShaToVerify(method, path, body);
-    if (refSha !== null && !(await refChangesOnlyContent(env, refSha).catch(() => false))) {
+    if (refSha !== null && !(await refTreeMatchesMain(env, refSha).catch(() => false))) {
       return json(403, { message: 'this branch would change files outside the content folders' });
     }
     if (refSha === null && /^repos\/[^/]+\/[^/]+\/git\/refs(\/heads\/|$)/.test(path) && method !== 'DELETE') {
