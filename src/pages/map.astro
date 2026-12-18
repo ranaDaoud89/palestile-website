@@ -1,20 +1,23 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getCollection } from 'astro:content';
-import baseMarkers from '../data/markers.json';
+import { loadMarkers } from '../lib/marker-collection';
 import sharp from 'sharp';
 import { arabicAddress } from '../lib/markers';
+import { entryPath } from '../lib/paths';
+import { safeJson } from '../lib/safe-json';
 
 // the card leads with the place's own photo: the first image in its page, when it has one
 const entries = [...(await getCollection('pages')), ...(await getCollection('posts'))];
 const isPhoto = async (src: string) => {
   try { const { width, height } = await sharp(`public${src}`).metadata(); return !!width && !!height && width / height <= 2; } catch { return false; } // wide strips are pattern banners, not photos
 };
-const firstImage = async (slug?: string) => {
-  const e = slug ? entries.find((x) => x.data.slug === slug) : undefined;
+const firstImage = async (href?: string) => {
+  const e = href ? entries.find((x) => entryPath(x.data) === href) : undefined;
   for (const m of e?.body?.matchAll(/\((\/uploads\/[^)\s]+\.webp)\)/g) ?? []) if (await isPhoto(m[1])) return m[1];
 };
-const markers = await Promise.all(baseMarkers.map(async (m) => ({ ...m, address: arabicAddress(m.address), image: await firstImage((m as any).pageSlug) })));
+const baseMarkers = await loadMarkers();
+const markers = await Promise.all(baseMarkers.map(async (m) => ({ ...m, address: arabicAddress(m.address), image: await firstImage(m.href) })));
 
 const labels = { house: 'بيوت', artist: 'فنانون', factory: 'مصانع', cultural: 'نشاطات ثقافية' } as const;
 const kinds = Object.keys(labels) as (keyof typeof labels)[];
@@ -64,7 +67,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
     <ul>
       {markers.map((m) => (
         <li>
-          {m.pageSlug ? <a data-place={m.id} href={`/${m.pageSlug}/`}>{m.title}</a>
+          {m.href ? <a data-place={m.id} href={m.href}>{m.title}</a>
             : m.externalUrl ? <a data-place={m.id} href={m.externalUrl} target="_blank" rel="noopener">{m.title}</a>
             : <span data-place={m.id}>{m.title}</span>}
           <span>{labels[m.category]}</span>
@@ -73,7 +76,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
     </ul>
   </details>
 
-  <script type="application/json" id="markers-data" set:html={JSON.stringify(markers)} />
+  <script type="application/json" id="markers-data" set:html={safeJson(markers)} />
   <script>
     import '../scripts/map';
   </script>

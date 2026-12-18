@@ -2,31 +2,37 @@
 import { getCollection, render } from 'astro:content';
 import Article from '../layouts/Article.astro';
 import PostNav from '../components/PostNav.astro';
+import { entryPath, assertUniqueRoutes, DEDICATED_PAGES } from '../lib/paths';
 import { archiveImages } from '../lib/archive-images';
 import { neighbors, sortArchive } from '../lib/archive-nav';
 import { arabicAddress } from '../lib/markers';
-import markers from '../data/markers.json';
+import { loadMarkers } from '../lib/marker-collection';
 
 const KINDS = { house: 'بيت', artist: 'فنان', factory: 'مصنع', cultural: 'نشاط ثقافي' } as const;
 
 // Every migrated page and post is served at its original WordPress path.
-// Page 24 (/map/) and page 66 (/أرشيف/) have dedicated routes.
+// Pages 24 (/map/), 66 (/أرشيف/), 73 (/مقالات/) and 1977 (/palestine-map/) have dedicated routes.
 export async function getStaticPaths() {
-  const DEDICATED = new Set([24, 66, 1977]);
-  const pages = (await getCollection('pages')).filter((e) => !DEDICATED.has(e.data.wpId));
+  const pages = (await getCollection('pages')).filter((e) => e.data.wpId === undefined || !DEDICATED_PAGES.has(e.data.wpId));
   const posts = await getCollection('posts');
-  const list = sortArchive(posts).map((p) => ({ title: p.data.title, href: p.data.oldPath }));
+  // A duplicate, empty or reserved URL fails the build, naming the entries (one would silently replace the other).
+  assertUniqueRoutes([
+    ...pages.map((e) => ({ name: `pages/${e.id}`, route: entryPath(e.data) })),
+    ...posts.map((e) => ({ name: `posts/${e.id}`, route: entryPath(e.data) })),
+  ]);
+  const list = sortArchive(posts).map((p) => ({ title: p.data.title, href: entryPath(p.data) }));
   return [...pages.map((e) => ({ e, kind: 'page' })), ...posts.map((e) => ({ e, kind: 'post' }))].map(({ e, kind }) => ({
-    params: { slug: e.data.oldPath.replace(/^\/|\/$/g, '') },
-    props: { entry: e, kind, ...(kind === 'post' ? neighbors(list, e.data.oldPath) : {}) },
+    params: { slug: entryPath(e.data).replace(/^\/|\/$/g, '') },
+    props: { entry: e, kind, ...(kind === 'post' ? neighbors(list, entryPath(e.data)) : {}) },
   }));
 }
 
 const { entry, kind, prev, next } = Astro.props;
 const { Content } = await render(entry);
-const place = markers.find((m) => (m as any).pageSlug === entry.data.slug);
+const markers = await loadMarkers();
+const place = markers.find((m) => m.href === entryPath(entry.data));
 const address = arabicAddress(place?.address);
-const cover = kind === 'post' ? (await archiveImages()).get(entry.data.oldPath) : undefined;
+const cover = kind === 'post' ? (entry.data.cover ?? (await archiveImages()).get(entryPath(entry.data))) : undefined;
 ---
 <Article title={entry.data.title} date={kind === 'post' ? entry.data.date : undefined}>
   {place && (

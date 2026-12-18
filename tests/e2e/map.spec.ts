@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readMarkers } from '../helpers/markers';
 import { test, expect } from '@playwright/test';
 
-const markers: { category: string }[] = JSON.parse(readFileSync('src/data/markers.json', 'utf8'));
+const markers = readMarkers();
 const total = markers.length;
 const factories = markers.filter((m) => m.category === 'factory').length;
 

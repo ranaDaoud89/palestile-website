@@ -42,5 +42,6 @@
 
 ## 6. تعديل المحتوى لاحقًا
 - المقالات والصفحات: ملفات Markdown بـ `src/content/`.
-- الأماكن على الخريطة: `src/data/markers.json`.
+- الأماكن على الخريطة: `src/content/markers/*.json`.
+- لوحة التحرير (`/admin/`) للمحرّرين: إعدادها ودليلها بـ [`docs/cms.md`](cms.md).
 - تشغيل محلي: `npm run dev`. الفحص: `npm test`. فحص الخريطة بمتصفح: `CHROMIUM_PATH=<مسار> npx playwright test`.

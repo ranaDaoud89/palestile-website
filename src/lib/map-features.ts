@@ -5,6 +5,6 @@ export type MarkerProps = { id: string; title: string; category: string; href?: 
 
 export function markerToFeature(m: Marker): Feature<Point, MarkerProps> {
   const properties: MarkerProps = { id: m.id, title: m.title, category: m.category };
-  if (m.pageSlug) properties.href = `/${m.pageSlug}/`;
+  if (m.href ?? m.pageSlug) properties.href = m.href ?? `/${m.pageSlug}/`;
   return { type: 'Feature', geometry: { type: 'Point', coordinates: [m.lng, m.lat] }, properties };
 }

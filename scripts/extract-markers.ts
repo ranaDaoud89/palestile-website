@@ -1,5 +1,12 @@
+// Historical, one-time: writes src/data/markers.json, which was deleted when markers moved to src/content/markers.
 import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { cleanAddress, matchPage, parseMarkerLink, type Category, type Marker } from '../src/lib/markers';
+
+if (existsSync('src/content/markers')) {
+  console.error('src/content/markers exists: markers now live in the CMS collection and src/data/markers.json is gone. This script would write to the deleted file, so it will not run. Edit markers in /admin/ instead.');
+  process.exit(1);
+}
 
 const WP = 'https://palestile.com/wp-json/wpgmza/v1';
 const CATEGORY: Record<string, Category> = { '1': 'house', '2': 'artist', '3': 'factory', '4': 'cultural' };

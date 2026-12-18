@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { markerToFeature } from '../src/lib/map-features';
 import { themeStyle } from '../src/lib/map-style';
+import { readMarkers } from './helpers/markers';
 import type { Marker } from '../src/lib/markers';
 
 const base: Marker = { id: '1', title: 'متحف', lat: 31.78, lng: 35.23, category: 'house' };
@@ -49,7 +50,7 @@ describe('themeStyle boundaries', () => {
 
 describe('marker pages', () => {
   it('every marker with a page links to a built page', () => {
-    const markers: Marker[] = JSON.parse(readFileSync('src/data/markers.json', 'utf8'));
+    const markers: Marker[] = readMarkers();
     for (const m of markers.filter((m) => m.pageSlug)) {
       expect(existsSync(`dist/${m.pageSlug}/index.html`), m.pageSlug).toBe(true);
     }

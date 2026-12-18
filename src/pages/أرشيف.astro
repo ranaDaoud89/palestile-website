@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import { entryPath } from '../lib/paths';
 import { archiveImages } from '../lib/archive-images';
 import { sortArchive } from '../lib/archive-nav';
 
@@ -8,8 +9,8 @@ const thumbs = await archiveImages();
 const posts = sortArchive(await getCollection('posts'));
 const items = posts.map((p) => ({
   title: p.data.title,
-  href: p.data.oldPath,
-  image: thumbs.get(p.data.oldPath),
+  href: entryPath(p.data),
+  image: p.data.cover ?? thumbs.get(entryPath(p.data)),
 }));
 ---
 <Base title="الأرشيف | PALESTILE">

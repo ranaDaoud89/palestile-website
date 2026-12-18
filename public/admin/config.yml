@@ -1,0 +1,89 @@
+# Decap CMS. base_url is added at runtime by index.html (window.location.origin).
+backend:
+  name: github
+  repo: ranaDaoud89/palestile-website
+  branch: main
+  squash_merges: true # Publish sends merge_method "squash"; main allows squash merges only
+  api_root: /api/github
+  auth_endpoint: /auth
+
+publish_mode: editorial_workflow
+locale: ar
+
+media_folder: public/uploads/cms
+public_folder: /uploads/cms
+media_library:
+  config:
+    max_file_size: 1500000 # bytes (1500 KB)
+
+slug:
+  encoding: unicode
+  clean_accents: false
+
+collections:
+  - name: markers
+    label: أماكن الخريطة
+    label_singular: مكان
+    folder: src/content/markers
+    extension: json
+    format: json
+    create: true
+    identifier_field: title
+    slug: '{{title}}'
+    summary: '{{title}}'
+    fields:
+      - { name: title, label: الاسم, widget: string }
+      - name: category
+        label: التصنيف
+        widget: select
+        options:
+          - { label: بيت, value: house }
+          - { label: فنان, value: artist }
+          - { label: مصنع, value: factory }
+          - { label: مؤسسة ثقافية, value: cultural }
+      - { name: location, label: الموقع على الخريطة, widget: map, default: '{"type":"Point","coordinates":[35.2,31.9]}', hint: 'اضغطي على الخريطة لتحديد المكان' }
+      - { name: address, label: العنوان, widget: string, required: false }
+      - { name: pageSlug, label: معرّف الصفحة المرتبطة, widget: string, required: false, hint: 'آخر جزء من رابط الصفحة، مثل: مصنع-اصلان-2 (حروف وأرقام وشرطات فقط، بدون / أو نقاط أو مسافات). اتركيه فارغاً إن لم توجد صفحة عن هذا المكان', pattern: ['^[^\s/\\.?#%:]+$', 'حروف وأرقام وشرطات فقط، بدون / أو نقاط أو مسافات'] }
+      - { name: externalUrl, label: رابط خارجي, widget: string, required: false, hint: 'يبدأ بـ http:// أو https://', pattern: ['^https?://\S+$', 'يجب أن يبدأ الرابط بـ http:// أو https://'] }
+
+  - name: posts
+    label: الأرشيف
+    label_singular: مادة أرشيفية
+    folder: src/content/posts
+    extension: md
+    format: frontmatter
+    create: true
+    filter: { field: category, value: archive }
+    identifier_field: slug
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    summary: '{{title}}'
+    fields:
+      - { name: title, label: العنوان, widget: string }
+      - { name: wpId, label: معرّف ووردبريس, widget: hidden, required: false }
+      - { name: oldPath, label: المسار القديم, widget: hidden, required: false }
+      - name: slug
+        label: الرابط المختصر
+        widget: string
+        hint: 'حروف أو أرقام، مثل: معرض-حالة-ذاتية'
+        # a Latin or Arabic letter or digit (the same characters the page address keeps); punctuation alone such as ؟ is refused
+        pattern: ['[A-Za-z0-9\u0621-\u064A\u0660-\u0669\u066E-\u066F\u0671-\u06D3\u06D5\u06EE-\u06FC\u06FF]', 'يجب أن يحتوي الرابط على حرف أو رقم واحد على الأقل']
+      - { name: date, label: التاريخ, widget: datetime, format: 'YYYY-MM-DDTHH:mm:ss', date_format: 'YYYY-MM-DD', time_format: 'HH:mm' }
+      - { name: category, label: التصنيف, widget: hidden, default: archive }
+      - { name: cover, label: صورة الغلاف, widget: image, required: false, hint: 'صورة بعرض 1600 بكسل أو أقل' }
+      - { name: body, label: النص, widget: markdown }
+
+  - name: articles
+    label: مقالات صحفية
+    label_singular: مقال
+    folder: src/content/articles
+    extension: json
+    format: json
+    create: true
+    identifier_field: title
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    summary: '{{title}}'
+    fields:
+      - { name: title, label: العنوان, widget: string }
+      - { name: url, label: رابط المقال, widget: string, hint: 'يبدأ بـ http:// أو https://', pattern: ['^https?://\S+$', 'يجب أن يبدأ الرابط بـ http:// أو https://'] }
+      - { name: image, label: صورة, widget: image, required: false, hint: 'صورة بعرض 1600 بكسل أو أقل' }
+      - { name: date, label: التاريخ, widget: datetime, format: 'YYYY-MM-DD', time_format: false, required: false }

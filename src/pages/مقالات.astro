@@ -1,0 +1,42 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+// Newest first; items without a date keep their original order, after the dated ones.
+const all = await getCollection('articles');
+const num = (id: string) => Number(id) || 0;
+const items = all
+  .map((a) => ({ ...a, n: num(a.id) }))
+  .sort((a, b) => {
+    if (a.data.date && b.data.date) return b.data.date.localeCompare(a.data.date);
+    if (a.data.date) return -1;
+    if (b.data.date) return 1;
+    return a.n - b.n || a.id.localeCompare(b.id);
+  });
+---
+<Base title="مقالات | PALESTILE">
+  <section class="articles">
+    <h1>مقالات</h1>
+    <ul class="articles-grid">
+      {items.map((a) => (
+        <li>
+          <a class="article-item" href={a.data.url} target="_blank" rel="noopener">
+            {a.data.image ? <img src={a.data.image} alt="" loading="lazy" width="600" height="600" /> : <span class="noimg"></span>}
+            <h2>{a.data.title}</h2>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .articles { padding: var(--space-4) var(--space-3) var(--space-5); }
+  h1 { font-size: clamp(2.5rem, 7vw, 5rem); margin-bottom: var(--space-4); }
+  .articles-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); border-block-start: 1px solid var(--color-ink); border-inline-start: 1px solid var(--color-ink); }
+  .articles-grid li { border-block-end: 1px solid var(--color-ink); border-inline-end: 1px solid var(--color-ink); }
+  .article-item { display: grid; grid-template-rows: auto 1fr; height: 100%; color: var(--color-ink); text-decoration: none; }
+  .article-item img, .noimg { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--color-surface); }
+  .article-item h2 { font-size: 1.05rem; line-height: 1.6; padding: var(--space-2); transition: background-color 0.25s var(--ease-out); }
+  .article-item:hover h2, .article-item:focus-visible h2 { background: var(--color-green); }
+</style>
