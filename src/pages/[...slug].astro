@@ -30,7 +30,7 @@ export async function getStaticPaths() {
 const { entry, kind, prev, next } = Astro.props;
 const { Content } = await render(entry);
 const markers = await loadMarkers();
-const place = markers.find((m) => m.pageSlug === entry.data.slug);
+const place = markers.find((m) => m.href === entryPath(entry.data));
 const address = arabicAddress(place?.address);
 const cover = kind === 'post' ? (entry.data.cover ?? (await archiveImages()).get(entryPath(entry.data))) : undefined;
 ---

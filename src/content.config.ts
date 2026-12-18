@@ -1,6 +1,6 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
-import { externalUrlSchema } from './lib/marker-entry';
+import { externalUrlSchema, pageSlugSchema } from './lib/marker-entry';
 import { articleSchema } from './lib/articles';
 import { entrySchema, fileId } from './lib/entry-schema';
 
@@ -18,7 +18,7 @@ export const collections = {
       category: z.enum(['house', 'artist', 'factory', 'cultural']),
       location: z.string(),
       address: z.string().optional(),
-      pageSlug: z.string().optional(),
+      pageSlug: pageSlugSchema,
       externalUrl: externalUrlSchema.optional(),
     }),
   }),

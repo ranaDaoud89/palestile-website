@@ -3,6 +3,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { parseArticles, articleSchema } from '../src/lib/articles';
 
 const page = readFileSync('src/content/pages/73.md', 'utf8');
+// the article files migrated from WordPress
+const ORIGINAL_ARTICLES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
 
 describe('parseArticles', () => {
   it('pairs each image with the following link, in order', () => {
@@ -32,9 +34,10 @@ describe('articleSchema', () => {
 });
 
 describe('migrated article files', () => {
-  it('has 11 valid files', () => {
+  it('has at least the 11 migrated files (the CMS adds more), all valid', () => {
     const files = readdirSync('src/content/articles').filter((f) => f.endsWith('.json'));
-    expect(files).toHaveLength(11);
+    expect(files.length).toBeGreaterThanOrEqual(11);
+    for (const id of ORIGINAL_ARTICLES) expect(files, id).toContain(`${id}.json`);
     for (const f of files) expect(articleSchema.safeParse(JSON.parse(readFileSync(`src/content/articles/${f}`, 'utf8'))).success).toBe(true);
   });
 });

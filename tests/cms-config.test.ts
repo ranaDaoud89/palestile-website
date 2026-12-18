@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import { slugPart } from '../src/lib/paths';
 
@@ -61,6 +61,15 @@ describe('Decap config', () => {
       ['artist', 'cultural', 'factory', 'house'],
     );
     for (const f of ['title', 'category', 'location', 'address', 'pageSlug']) expect(names(c)).toContain(f);
+    // pageSlug: no slash, dot, whitespace or scheme (the build also checks a page is built at /<pageSlug>/)
+    const [psRe] = field(c, 'pageSlug').pattern;
+    const ps = new RegExp(psRe);
+    for (const bad of ['/evil.com', 'evil.com', 'a b', '..', 'javascript:alert(1)', 'a/b', 'a?x', 'a#x']) expect(ps.test(bad), bad).toBe(false);
+    for (const f of readdirSync('src/content/markers')) {
+      const slug = JSON.parse(readFileSync(`src/content/markers/${f}`, 'utf8')).pageSlug;
+      if (slug) expect(ps.test(slug), `${f}: ${slug}`).toBe(true);
+    }
+    expect(field(c, 'pageSlug').hint).toMatch(/\//);
     const keys = schemaKeys('markers: defineCollection');
     for (const n of names(c)) expect(keys, `markers.${n} not in schema`).toContain(n);
   });

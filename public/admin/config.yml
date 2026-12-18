@@ -43,7 +43,7 @@ collections:
           - { label: مؤسسة ثقافية, value: cultural }
       - { name: location, label: الموقع على الخريطة, widget: map, default: '{"type":"Point","coordinates":[35.2,31.9]}', hint: 'اضغطي على الخريطة لتحديد المكان' }
       - { name: address, label: العنوان, widget: string, required: false }
-      - { name: pageSlug, label: معرّف الصفحة المرتبطة, widget: string, required: false, hint: 'اتركيه فارغاً إن لم توجد صفحة عن هذا المكان' }
+      - { name: pageSlug, label: معرّف الصفحة المرتبطة, widget: string, required: false, hint: 'آخر جزء من رابط الصفحة، مثل: مصنع-اصلان-2 (حروف وأرقام وشرطات فقط، بدون / أو نقاط أو مسافات). اتركيه فارغاً إن لم توجد صفحة عن هذا المكان', pattern: ['^[^\s/\\.?#%:]+$', 'حروف وأرقام وشرطات فقط، بدون / أو نقاط أو مسافات'] }
       - { name: externalUrl, label: رابط خارجي, widget: string, required: false, hint: 'يبدأ بـ http:// أو https://', pattern: ['^https?://\S+$', 'يجب أن يبدأ الرابط بـ http:// أو https://'] }
 
   - name: posts

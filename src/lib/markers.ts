@@ -8,6 +8,7 @@ export type Marker = {
   category: Category;
   address?: string;
   pageSlug?: string;
+  href?: string; // URL of the linked page, checked at build time (see linkMarkers)
   externalUrl?: string;
   image?: string; // first photo of the linked page; filled in at build time for the map card
 };
