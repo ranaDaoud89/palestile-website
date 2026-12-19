@@ -11,3 +11,12 @@ describe('footer Instagram link', () => {
     });
   }
 });
+
+describe('header Instagram link', () => {
+  it('is the last item of the nav, as an icon with an Arabic accessible name', () => {
+    const html = readFileSync('dist/about/index.html', 'utf8');
+    const header = html.match(/<header class="site-header[^>]*>.*?<\/header>/s)![0];
+    expect(header).toMatch(/<a [^>]*href="https:\/\/www\.instagram\.com\/palestile\/"[^>]*aria-label="إنستجرام PALESTILE"[^>]*>\s*<svg/);
+    expect(header.lastIndexOf('instagram.com')).toBeGreaterThan(header.lastIndexOf('من نحن'));
+  });
+});
