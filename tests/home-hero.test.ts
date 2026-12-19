@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 
 describe('home slideshow', () => {
@@ -22,5 +22,18 @@ describe('home slideshow', () => {
   it('keeps the proverb as the page heading and says what the site is', () => {
     expect(html).toMatch(/<h1[^>]*>لفرشتلك الأرض ورد<\/h1>/);
     expect(html).toMatch(/class="lede[^"]*"[^>]*>[^<]*أرشيف وخريطة[^<]*بلاط/);
+  });
+});
+
+describe('home page claims', () => {
+  const html = readFileSync('dist/index.html', 'utf8');
+  it('does not say every place has a page', () => {
+    expect(html).not.toContain('كل مكان إله صفحته');
+  });
+  it('states how many places really have their own page', () => {
+    const dir = 'src/content/markers';
+    const all = readdirSync(dir).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')));
+    const withPage = all.filter((m) => m.pageSlug).length;
+    expect(html).toContain(`${all.length} مكانًا على الخريطة، ${withPage} منها إلها صفحة.`);
   });
 });

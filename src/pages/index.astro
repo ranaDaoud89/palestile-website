@@ -27,12 +27,12 @@ const counts = (Object.keys(labels) as (keyof typeof labels)[]).map((k) => ({
 <Base title="PALESTILE">
   <h1 class="sr-only">لفرشتلك الأرض ورد</h1>
   <Slideshow label="من تاريخ البلاط الفلسطيني" slides={slides} />
-  <p class="lede">أرشيف وخريطة للبلاط الفلسطيني الملوّن: بيوت وفنانون ومصانع، كل مكان إله صفحته.</p>
+  <p class="lede">أرشيف وخريطة للبلاط الفلسطيني الملوّن: بيوت وفنانون ومصانع.</p>
 
   <section class="entrances" aria-label="أقسام الموقع">
     <a class="slab slab-map" href="/map/">
       <h2>الخريطة</h2>
-      <p>{markers.length} مكانًا على الخريطة، وكل مكان إله صفحته.</p>
+      <p>{markers.length} مكانًا على الخريطة، {markers.filter((m) => m.pageSlug).length} منها إلها صفحة.</p>
       <ul class="legend">
         {counts.map((c) => (
           <li><img src={`/icons/${c.key}.png`} alt="" width="40" height="40" /><span>{c.label}</span><b>{c.n}</b></li>

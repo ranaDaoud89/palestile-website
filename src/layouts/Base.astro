@@ -1,7 +1,7 @@
 ---
 import '../styles/base.css';
 interface Props { title: string; description?: string }
-const { title, description = 'أرشيف حيّ وخريطة للبلاط الإسمنتي الملوّن في فلسطين' } = Astro.props;
+const { title, description = 'أرشيف وخريطة للبلاط الإسمنتي الملوّن في فلسطين' } = Astro.props;
 const path = Astro.url.pathname;
 const nav = [
   { href: '/map/', label: 'الخريطة' },

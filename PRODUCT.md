@@ -20,7 +20,7 @@ PALESTILE is a living archive and map of Palestinian colored cement tiles: house
 
 ## Positioning
 
-A Palestinian-run, Arabic-first archive that documents the tiles through places and people on a custom map, not a generic travel guide or a stock-photo gallery.
+A Palestinian-run, Arabic-first archive that documents the tiles through places and people on a custom map.
 
 ## Capabilities and Constraints
 
@@ -39,9 +39,9 @@ Real photos of tiles, houses, factories and artists in public/uploads; category 
 
 ## Product Principles
 
-1. The places and people are the content; the interface steps back.
+1. The places and people are the content; controls and decoration stay clear of photos and text.
 2. Arabic is the primary language, not a translation of a Latin layout.
-3. The map is a way of reading the archive, so every marker leads somewhere.
+3. The map is a way of reading the archive. A marker links to its page or an outside site where one exists; otherwise its card shows the details we have, and the goal is to add the missing page.
 4. Nothing is invented: no fake counts, quotes or claims.
 
 ## Accessibility & Inclusion
