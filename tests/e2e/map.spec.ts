@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 const markers = readMarkers();
 const total = markers.length;
 const factories = markers.filter((m) => m.category === 'factory').length;
+const withPage = markers.filter((m) => m.pageSlug).length;
 
 const represented = (page: import('@playwright/test').Page) => page.locator('.pin').count();
 
@@ -12,9 +13,17 @@ test('map shows one pin per place, filters by category and opens a card', async 
   await expect.poll(() => represented(page)).toBe(total);
   await expect(page.locator('.cluster')).toHaveCount(0);
 
+  // one kind at a time; pressing it again goes back to everything
   await page.getByRole('button', { name: /مصانع/ }).click();
-  await expect.poll(() => represented(page)).toBe(total - factories);
+  await expect.poll(() => represented(page)).toBe(factories);
+  await expect(page.locator('[data-filter-status]')).toHaveText(`يظهر ${factories} من ${total}`);
   await page.getByRole('button', { name: /مصانع/ }).click();
+  await expect.poll(() => represented(page)).toBe(total);
+
+  // only places with a page of their own
+  await page.getByRole('button', { name: /بس الأماكن اللي إلها صفحة/ }).click();
+  await expect.poll(() => represented(page)).toBe(withPage);
+  await page.getByRole('button', { name: /بس الأماكن اللي إلها صفحة/ }).click();
   await expect.poll(() => represented(page)).toBe(total);
 
   // the places list selects a marker: the map zooms until it stands alone and the card opens
@@ -25,10 +34,10 @@ test('map shows one pin per place, filters by category and opens a card', async 
   await expect(card.getByRole('link', { name: 'اقرأ المزيد' })).toBeVisible();
   await expect(page.locator('.pin.is-selected')).toHaveCount(1);
 
-  // hiding the selected marker's category closes its card
-  await page.getByRole('button', { name: /بيوت/ }).click();
+  // filtering to another kind closes the card of a marker it hides
+  await page.getByRole('button', { name: /فنانون/ }).click();
   await expect(card).toBeHidden();
-  await page.getByRole('button', { name: /بيوت/ }).click();
+  await page.getByRole('button', { name: /كل الأماكن/ }).click();
 
   // a marker with only an outside website links out
   await page.locator('[data-places] a[data-place]', { hasText: 'دارة الفنون' }).first().click();
@@ -51,11 +60,11 @@ test('search finds a place, opens its card, and re-enables a hidden category', a
   await expect(card).toBeVisible();
   await expect(card.locator('[data-title]')).toHaveText('مصنع أصلان');
 
-  // hide factories, then search for a factory: the filter comes back on and the pin is selected
-  await page.getByRole('button', { name: /مصانع/ }).click();
+  // show only houses, then search for a factory: the filters clear and the pin is selected
+  await page.getByRole('button', { name: /بيوت/ }).click();
   await input.fill('أصلان');
   await input.press('Enter');
-  await expect(page.getByRole('button', { name: /مصانع/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /كل الأماكن/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.pin.is-selected')).toHaveCount(1);
 
   // nothing matches: an explanatory row, no crash

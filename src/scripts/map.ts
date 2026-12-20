@@ -117,7 +117,9 @@ async function start() {
   const map = new maplibregl.Map({ container: canvas, style, bounds, fitBoundsOptions: { padding: 60 }, attributionControl: { compact: true } });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
-  const hiddenKinds = new Set<string>();
+  let kind: string | null = null; // null: every kind
+  let pagesOnly = false;
+  const matches = (x: Marker) => (kind === null || x.category === kind) && (!pagesOnly || !!x.href);
   let selectedId: string | null = null;
   const shown = new Map<string, maplibregl.Marker>();
 
@@ -134,7 +136,7 @@ async function start() {
     return b;
   };
   function render() {
-    const visible = new Set(markers.filter((m) => !hiddenKinds.has(m.category)).map((m) => `m${m.id}`));
+    const visible = new Set(markers.filter(matches).map((m) => `m${m.id}`));
     for (const [k, mk] of shown) if (!visible.has(k)) { mk.remove(); shown.delete(k); }
     for (const m of markers) {
       const k = `m${m.id}`;
@@ -142,6 +144,36 @@ async function start() {
       shown.set(k, new maplibregl.Marker({ element: makePin(m), anchor: 'bottom' }).setLngLat([m.lng, m.lat]).addTo(map));
     }
     for (const [k, mk] of shown) mk.getElement().classList.toggle('is-selected', selectedId !== null && k === `m${selectedId}`);
+    syncFilterUi(visible.size);
+  }
+
+  // chips show how many places each choice would leave, given the "has a page" switch; the status line says how many are on the map now
+  function syncFilterUi(count: number) {
+    document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
+      const k = btn.dataset.filter!;
+      btn.setAttribute('aria-pressed', String(k === 'all' ? kind === null : kind === k));
+      const n = markers.filter((x) => (k === 'all' || x.category === k) && (!pagesOnly || !!x.href)).length;
+      const b = btn.querySelector('b'); if (b) b.textContent = String(n);
+    });
+    document.querySelector('[data-pages-only]')?.setAttribute('aria-pressed', String(pagesOnly));
+    const status = document.querySelector('[data-filter-status]');
+    if (status) status.textContent = count === markers.length ? `كل الأماكن (${count})` : `يظهر ${count} من ${markers.length}`;
+    document.querySelectorAll<HTMLElement>('[data-places] li').forEach((li) => {
+      const id = li.querySelector<HTMLElement>('[data-place]')?.dataset.place;
+      const x = markers.find((y) => y.id === id);
+      li.hidden = !!x && !matches(x);
+    });
+  }
+
+  function applyFilter() {
+    const open = markers.find((x) => x.id === selectedId);
+    if (open && !matches(open)) { card.hidden = true; selectedId = null; }
+    render();
+    const shownNow = markers.filter(matches).filter((x) => inView.includes(x));
+    if (!shownNow.length || (open && matches(open))) return; // keep the camera where an open card put it
+    const bb = new maplibregl.LngLatBounds();
+    shownNow.forEach((x) => bb.extend([x.lng, x.lat]));
+    map.fitBounds(bb, { padding: 80, maxZoom: 14, duration: 700 });
   }
 
   const select = (m: Marker) => {
@@ -158,21 +190,18 @@ async function start() {
 
   document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const on = btn.getAttribute('aria-pressed') !== 'true';
-      btn.setAttribute('aria-pressed', String(on));
-      if (on) hiddenKinds.delete(btn.dataset.filter!); else hiddenKinds.add(btn.dataset.filter!);
-      const open = markers.find((m) => m.id === selectedId);
-      if (open && hiddenKinds.has(open.category)) { card.hidden = true; selectedId = null; }
-      render();
+      const k = btn.dataset.filter!;
+      kind = k === 'all' || kind === k ? null : k; // a second press on the active kind goes back to all
+      applyFilter();
     });
   });
+  document.querySelector('[data-pages-only]')?.addEventListener('click', () => { pagesOnly = !pagesOnly; applyFilter(); });
   document.querySelectorAll<HTMLElement>('[data-place]').forEach((a) => {
     a.addEventListener('click', (e) => { const m = markers.find((x) => x.id === a.dataset.place); if (m) { e.preventDefault(); select(m); } });
   });
   setupSearch((m) => {
-    // a place in a hidden category would show a card but no pin: switch its filter back on first
-    const btn = document.querySelector<HTMLButtonElement>(`[data-filter="${m.category}"]`);
-    if (btn && btn.getAttribute('aria-pressed') !== 'true') btn.click();
+    // a place the filters hide would show a card but no pin: clear them first
+    if (!matches(m)) { kind = null; pagesOnly = false; render(); }
     select(m);
   });
   card.querySelector('[data-close]')!.addEventListener('click', close);
