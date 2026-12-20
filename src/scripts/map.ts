@@ -2,7 +2,6 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { themeStyle } from '../lib/map-style';
 import { markerToFeature } from '../lib/map-features';
-import { clusterMarkers, type Cluster } from '../lib/map-cluster';
 import { searchMarkers } from '../lib/map-search';
 import type { Marker } from '../lib/markers';
 
@@ -134,29 +133,13 @@ async function start() {
     b.addEventListener('click', () => select(m));
     return b;
   };
-  const makeCluster = (c: Cluster) => {
-    const b = document.createElement('button');
-    b.className = 'cluster';
-    b.type = 'button';
-    b.textContent = String(c.members.length);
-    b.setAttribute('aria-label', `${c.members.length} أماكن متقاربة، اضغط للتكبير`);
-    b.addEventListener('click', () => {
-      const bb = new maplibregl.LngLatBounds();
-      c.members.forEach((m) => bb.extend([m.lng, m.lat]));
-      map.fitBounds(bb, { padding: 90, maxZoom: 16 });
-    });
-    return b;
-  };
-
   function render() {
-    const visible = markers.filter((m) => !hiddenKinds.has(m.category));
-    const next = clusterMarkers(visible, map.getZoom());
-    const keep = new Set(next.map((c) => c.key));
-    for (const [k, mk] of shown) if (!keep.has(k)) { mk.remove(); shown.delete(k); }
-    for (const c of next) {
-      if (shown.has(c.key)) continue;
-      const el = c.members.length === 1 ? makePin(c.members[0]) : makeCluster(c);
-      shown.set(c.key, new maplibregl.Marker({ element: el, anchor: c.members.length === 1 ? 'bottom' : 'center' }).setLngLat([c.lng, c.lat]).addTo(map));
+    const visible = new Set(markers.filter((m) => !hiddenKinds.has(m.category)).map((m) => `m${m.id}`));
+    for (const [k, mk] of shown) if (!visible.has(k)) { mk.remove(); shown.delete(k); }
+    for (const m of markers) {
+      const k = `m${m.id}`;
+      if (!visible.has(k) || shown.has(k)) continue;
+      shown.set(k, new maplibregl.Marker({ element: makePin(m), anchor: 'bottom' }).setLngLat([m.lng, m.lat]).addTo(map));
     }
     for (const [k, mk] of shown) mk.getElement().classList.toggle('is-selected', selectedId !== null && k === `m${selectedId}`);
   }
@@ -168,7 +151,6 @@ async function start() {
     render();
   };
   const close = () => { card.hidden = true; selectedId = null; render(); };
-  map.on('zoomend', render);
   render();
   const fromHash = /^#place-(.+)$/.exec(location.hash);
   const linked = fromHash && markers.find((m) => m.id === fromHash[1]);
