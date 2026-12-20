@@ -5,16 +5,12 @@ const markers = readMarkers();
 const total = markers.length;
 const factories = markers.filter((m) => m.category === 'factory').length;
 
-// pins stand for one place each; a cluster stands for the number printed on it
-const represented = (page: import('@playwright/test').Page) =>
-  page.evaluate(
-    () => document.querySelectorAll('.pin').length + [...document.querySelectorAll('.cluster')].reduce((s, c) => s + Number(c.textContent), 0),
-  );
+const represented = (page: import('@playwright/test').Page) => page.locator('.pin').count();
 
-test('map clusters nearby places, filters by category and opens a card', async ({ page }) => {
+test('map shows one pin per place, filters by category and opens a card', async ({ page }) => {
   await page.goto('/map/');
   await expect.poll(() => represented(page)).toBe(total);
-  expect(await page.locator('.cluster').count()).toBeGreaterThan(0); // Jerusalem is not 40 loose pins
+  await expect(page.locator('.cluster')).toHaveCount(0);
 
   await page.getByRole('button', { name: /مصانع/ }).click();
   await expect.poll(() => represented(page)).toBe(total - factories);
