@@ -65,6 +65,6 @@ describe('map page', () => {
     expect(html).toContain('href="/palestine-map/"');
   });
   it('names every filter button for screen readers', () => {
-    expect((html.match(/data-filter="[a-z]+"[^>]*aria-label="/g) ?? []).length).toBe(4);
+    expect((html.match(/data-filter="[a-z]+"[^>]*aria-label="/g) ?? []).length).toBe(5); // all + the four kinds
   });
 });
