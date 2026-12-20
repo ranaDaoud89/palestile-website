@@ -12,7 +12,7 @@ describe('place pages', () => {
     expect(html).not.toContain('Abo Obaida');
   });
   it('are not added to ordinary articles', () => {
-    const about = readFileSync('dist/about/index.html', 'utf8');
-    expect(about).not.toContain('class="place-meta"');
+    const page = readFileSync('dist/palestine-map/index.html', 'utf8');
+    expect(page).not.toContain('class="place-meta"');
   });
 });

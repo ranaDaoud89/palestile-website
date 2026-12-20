@@ -3,6 +3,8 @@
 /category/%d9%90archive/ /أرشيف/ 301
 /category/ِarchive/ /أرشيف/ 301
 /category/uncategorized/ /أرشيف/ 301
+# removed page
+/about/ / 301
 # WordPress slugs that redirected to their "-2" page
 /ماي-مراد/ /ماي-مراد-2/ 301
 /مصنع-اصلان/ /مصنع-اصلان-2/ 301
