@@ -47,10 +47,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
           </button>
         ))}
       </div>
-      <div class="filter-foot">
-        <button type="button" class="pages-only" data-pages-only aria-pressed="false">بس الأماكن اللي إلها صفحة</button>
-        <p class="status" data-filter-status role="status">كل الأماكن ({markers.length})</p>
-      </div>
+      <p class="status" data-filter-status role="status">كل الأماكن ({markers.length})</p>
     </div>
 
     <aside class="card" data-card hidden tabindex="-1" aria-live="polite">
@@ -135,11 +132,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .filters button[aria-pressed='true'] img { background: var(--color-bg); border-radius: 50%; }
   .filters button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -4px; }
   .filters b { font-variant-numeric: tabular-nums; }
-  .filter-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); border-block-start: 1px solid var(--color-ink); }
-  .filter-foot .pages-only { border-inline-start: 0; font-weight: 500; font-size: 0.9rem; padding-block: 0.35rem; }
-  .filter-foot .pages-only::before { content: ''; flex: none; width: 0.9rem; height: 0.9rem; border: 1.5px solid currentColor; }
-  .filter-foot .pages-only[aria-pressed='true']::before { background: var(--color-green); border-color: var(--color-green); box-shadow: inset 0 0 0 2px var(--color-ink); }
-  .filter-foot .status { margin: 0; padding-inline: 0.9rem; font-size: 0.9rem; color: var(--color-ink-soft); font-variant-numeric: tabular-nums; }
+  .filters .status { border-block-start: 1px solid var(--color-ink); margin: 0; padding: 0.4rem 0.9rem; font-size: 0.9rem; color: var(--color-ink-soft); font-variant-numeric: tabular-nums; }
   .places li[hidden] { display: none; }
 
   .card { position: absolute; inset-block-end: 3.75rem; inset-inline-end: var(--space-2); width: min(24rem, calc(100% - 2rem)); max-height: calc(100% - 9rem); overflow: auto; background: var(--color-surface); border: 1px solid var(--color-ink); padding: 0 var(--space-3) var(--space-3); z-index: 3; box-shadow: 0 1.25rem 2.5rem -1rem rgb(21 17 13 / 0.5); }
@@ -180,9 +173,8 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
     .filters b { margin-inline-start: auto; }
     .filters .kinds img { display: none; }
     .filters .kinds button { gap: 0.35rem; }
-    .filter-foot .status { padding-inline: 0.6rem; font-size: 0.8rem; white-space: nowrap; }
-    .filter-foot .pages-only { min-height: 2.75rem; }
-    .map-root .maplibregl-ctrl-top-right { margin-block-start: 13.25rem; }
+    .filters .status { border-block-start: 1px solid var(--color-ink); padding: 0.35rem 0.6rem; font-size: 0.8rem; white-space: nowrap; }
+      .map-root .maplibregl-ctrl-top-right { margin-block-start: 10.75rem; }
     .card .photo { height: 6.5rem; }
     .note-bar { display: none; }
     .note-flow { display: block; }

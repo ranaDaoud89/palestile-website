@@ -118,8 +118,7 @@ async function start() {
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
   let kind: string | null = null; // null: every kind
-  let pagesOnly = false;
-  const matches = (x: Marker) => (kind === null || x.category === kind) && (!pagesOnly || !!x.href);
+  const matches = (x: Marker) => kind === null || x.category === kind;
   let selectedId: string | null = null;
   const shown = new Map<string, maplibregl.Marker>();
 
@@ -147,15 +146,14 @@ async function start() {
     syncFilterUi(visible.size);
   }
 
-  // chips show how many places each choice would leave, given the "has a page" switch; the status line says how many are on the map now
+  // chips show how many places each kind has; the status line says how many are on the map now
   function syncFilterUi(count: number) {
     document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
       const k = btn.dataset.filter!;
       btn.setAttribute('aria-pressed', String(k === 'all' ? kind === null : kind === k));
-      const n = markers.filter((x) => (k === 'all' || x.category === k) && (!pagesOnly || !!x.href)).length;
+      const n = markers.filter((x) => (k === 'all' || x.category === k)).length;
       const b = btn.querySelector('b'); if (b) b.textContent = String(n);
     });
-    document.querySelector('[data-pages-only]')?.setAttribute('aria-pressed', String(pagesOnly));
     const status = document.querySelector('[data-filter-status]');
     if (status) status.textContent = count === markers.length ? `كل الأماكن (${count})` : `يظهر ${count} من ${markers.length}`;
     document.querySelectorAll<HTMLElement>('[data-places] li').forEach((li) => {
@@ -195,13 +193,12 @@ async function start() {
       applyFilter();
     });
   });
-  document.querySelector('[data-pages-only]')?.addEventListener('click', () => { pagesOnly = !pagesOnly; applyFilter(); });
   document.querySelectorAll<HTMLElement>('[data-place]').forEach((a) => {
     a.addEventListener('click', (e) => { const m = markers.find((x) => x.id === a.dataset.place); if (m) { e.preventDefault(); select(m); } });
   });
   setupSearch((m) => {
     // a place the filters hide would show a card but no pin: clear them first
-    if (!matches(m)) { kind = null; pagesOnly = false; render(); }
+    if (!matches(m)) { kind = null; render(); }
     select(m);
   });
   card.querySelector('[data-close]')!.addEventListener('click', close);

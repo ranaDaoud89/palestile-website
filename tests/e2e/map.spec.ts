@@ -4,7 +4,6 @@ import { test, expect } from '@playwright/test';
 const markers = readMarkers();
 const total = markers.length;
 const factories = markers.filter((m) => m.category === 'factory').length;
-const withPage = markers.filter((m) => m.pageSlug).length;
 
 const represented = (page: import('@playwright/test').Page) => page.locator('.pin').count();
 
@@ -18,12 +17,6 @@ test('map shows one pin per place, filters by category and opens a card', async 
   await expect.poll(() => represented(page)).toBe(factories);
   await expect(page.locator('[data-filter-status]')).toHaveText(`يظهر ${factories} من ${total}`);
   await page.getByRole('button', { name: /مصانع/ }).click();
-  await expect.poll(() => represented(page)).toBe(total);
-
-  // only places with a page of their own
-  await page.getByRole('button', { name: /بس الأماكن اللي إلها صفحة/ }).click();
-  await expect.poll(() => represented(page)).toBe(withPage);
-  await page.getByRole('button', { name: /بس الأماكن اللي إلها صفحة/ }).click();
   await expect.poll(() => represented(page)).toBe(total);
 
   // the places list selects a marker: the map zooms until it stands alone and the card opens
