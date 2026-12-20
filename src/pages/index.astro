@@ -1,7 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getCollection } from 'astro:content';
-import { pageByWpId } from '../lib/content';
 import { loadMarkers } from '../lib/marker-collection';
 import Slideshow from '../components/Slideshow.astro';
 
@@ -17,8 +16,6 @@ const slides = [
 
 const posts = (await getCollection('posts')).sort((a, b) => b.data.date.localeCompare(a.data.date));
 const latest = posts.slice(0, 4);
-const about = await pageByWpId(1);
-const team = [...(about?.body ?? '').matchAll(/^\*\*(.+?)\*\*$/gm)].map((m) => m[1]);
 const labels = { house: 'بيوت', artist: 'فنانون', factory: 'مصانع', cultural: 'نشاطات ثقافية' } as const;
 const counts = (Object.keys(labels) as (keyof typeof labels)[]).map((k) => ({
   key: k, label: labels[k], n: markers.filter((m) => m.category === k).length,
@@ -45,10 +42,6 @@ const counts = (Object.keys(labels) as (keyof typeof labels)[]).map((k) => ({
         {latest.map((p) => <li>{p.data.title}</li>)}
       </ul>
     </a>
-    <a class="slab slab-about" href="/about/">
-      <h2>من نحن</h2>
-      <ul class="team">{team.map((n) => <li>{n}</li>)}</ul>
-    </a>
   </section>
 </Base>
 
@@ -66,22 +59,19 @@ const counts = (Object.keys(labels) as (keyof typeof labels)[]).map((k) => ({
   .slab:first-child { border-inline-start: 0; }
   .slab h2 { font-size: clamp(2rem, 4.5vw, 3.5rem); }
   .slab:focus-visible { outline-offset: -6px; }
-  .slab-map { grid-column: span 6; background: var(--color-accent); color: var(--color-accent-ink); }
+  .slab-map { grid-column: span 7; background: var(--color-accent); color: var(--color-accent-ink); }
   .slab-map:hover { background: var(--color-accent-deep); }
-  .slab-archive { grid-column: span 4; background: var(--color-green); }
+  .slab-archive { grid-column: span 5; background: var(--color-green); }
   .slab-archive:hover { background: var(--color-green-light); }
-  .slab-about { grid-column: span 2; background: var(--color-ink); color: var(--color-bg); }
-  .slab-about:hover { background: var(--color-ink-lift); }
   .legend { list-style: none; margin: auto 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); }
   .legend li { display: flex; align-items: center; gap: var(--space-1); }
   .legend img { background: var(--color-bg); border-radius: 50%; padding: 4px; }
   .legend b { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
-  .team { list-style: none; margin: auto 0 0; padding: 0; font-family: var(--font-display); font-weight: 600; line-height: 1.6; }
   .latest { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-family: var(--font-display); font-weight: 600; line-height: 1.5; }
   .latest li { border-block-start: 1px solid rgb(21 17 13 / 0.4); padding-block-start: var(--space-1); }
 
   @media (max-width: 52rem) {
-    .slab-map, .slab-archive, .slab-about { grid-column: 1 / -1; border-inline-start: 0; border-block-start: 1px solid var(--color-ink); }
+    .slab-map, .slab-archive { grid-column: 1 / -1; border-inline-start: 0; border-block-start: 1px solid var(--color-ink); }
     .slab:first-child { border-block-start: 0; }
   }
 </style>

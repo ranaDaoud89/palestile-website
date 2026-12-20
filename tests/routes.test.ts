@@ -23,7 +23,7 @@ describe('routes', () => {
     expect((html.match(/<img /g) ?? []).length).toBeGreaterThanOrEqual(55);
   });
   it('has no absolute palestile.com links in built pages', () => {
-    const html = readFileSync('dist/about/index.html', 'utf8');
+    const html = readFileSync('dist/map/index.html', 'utf8');
     expect(html).not.toContain('https://palestile.com/');
   });
 });
