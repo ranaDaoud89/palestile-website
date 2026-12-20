@@ -34,13 +34,20 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
     </div>
 
     <div class="filters" role="group" aria-label="تصفية الأماكن">
-      {kinds.map((k) => (
-        <button type="button" data-filter={k} aria-pressed="true" aria-label={labels[k]}>
-          <img src={`/icons/${k}.png`} alt="" width="28" height="28" />
-          <span>{labels[k]}</span>
-          <b>{markers.filter((m) => m.category === k).length}</b>
+      <div class="kinds">
+        <button type="button" data-filter="all" aria-pressed="true" aria-label="كل الأماكن">
+          <span>الكل</span>
+          <b>{markers.length}</b>
         </button>
-      ))}
+        {kinds.map((k) => (
+          <button type="button" data-filter={k} aria-pressed="false" aria-label={labels[k]}>
+            <img src={`/icons/${k}.png`} alt="" width="28" height="28" />
+            <span>{labels[k]}</span>
+            <b>{markers.filter((m) => m.category === k).length}</b>
+          </button>
+        ))}
+      </div>
+      <p class="status" data-filter-status role="status">كل الأماكن ({markers.length})</p>
     </div>
 
     <aside class="card" data-card hidden tabindex="-1" aria-live="polite">
@@ -116,12 +123,17 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .pin.is-selected::after { content: ''; position: absolute; inset-inline: 25%; inset-block-end: -0.4rem; height: 0.3rem; background: var(--color-ink); }
 
 
-  .filters { position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); display: flex; gap: 0; background: var(--color-surface); border: 1px solid var(--color-ink); z-index: 2; flex-wrap: wrap; max-width: calc(100% - 2rem); }
+  .filters { position: absolute; inset-block-start: 3.9rem; inset-inline-end: var(--space-2); background: var(--color-surface); border: 1px solid var(--color-ink); z-index: 2; max-width: calc(100% - 2rem); }
+  .filters .kinds { display: flex; flex-wrap: wrap; }
   .filters button { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; font: inherit; font-family: var(--font-display); font-weight: 600; background: transparent; color: var(--color-ink); border: 0; border-inline-start: 1px solid var(--color-ink); cursor: pointer; }
-  .filters button:first-child { border-inline-start: 0; }
-  .filters button[aria-pressed='false'] { opacity: 0.45; text-decoration: line-through; }
+  .filters .kinds button:first-child { border-inline-start: 0; }
   .filters button:hover { background: var(--color-green); }
+  .filters button[aria-pressed='true'] { background: var(--color-ink); color: var(--color-bg); }
+  .filters button[aria-pressed='true'] img { background: var(--color-bg); border-radius: 50%; }
+  .filters button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -4px; }
   .filters b { font-variant-numeric: tabular-nums; }
+  .filters .status { border-block-start: 1px solid var(--color-ink); margin: 0; padding: 0.4rem 0.9rem; font-size: 0.9rem; color: var(--color-ink-soft); font-variant-numeric: tabular-nums; }
+  .places li[hidden] { display: none; }
 
   .card { position: absolute; inset-block-end: 3.75rem; inset-inline-end: var(--space-2); width: min(24rem, calc(100% - 2rem)); max-height: calc(100% - 9rem); overflow: auto; background: var(--color-surface); border: 1px solid var(--color-ink); padding: 0 var(--space-3) var(--space-3); z-index: 3; box-shadow: 0 1.25rem 2.5rem -1rem rgb(21 17 13 / 0.5); }
   .card[hidden] { display: none; }
@@ -153,12 +165,16 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   @media (max-width: 40rem) {
     .map-root { height: calc(100svh - var(--header-h)); }
     .search { inset-inline: var(--space-1); inset-block-start: var(--space-1); width: auto; }
-    .filters { inset-block-start: 4rem; inset-inline: var(--space-1); max-width: none; display: grid; grid-template-columns: repeat(2, 1fr); }
-    .filters button { min-height: 2.75rem; padding: 0.4rem 0.6rem; font-size: 0.9rem; border-inline-start: 0; border-block-start: 1px solid var(--color-ink); }
-    .filters button:nth-child(-n+2) { border-block-start: 0; }
-    .filters button:nth-child(even) { border-inline-start: 1px solid var(--color-ink); }
+    .filters { inset-block-start: 4rem; inset-inline: var(--space-1); max-width: none; }
+    .filters .kinds { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .filters .kinds button { min-height: 2.75rem; padding: 0.4rem 0.6rem; font-size: 0.9rem; border-inline-start: 1px solid var(--color-ink); border-block-start: 1px solid var(--color-ink); }
+    .filters .kinds button:nth-child(-n+3) { border-block-start: 0; }
+    .filters .kinds button:nth-child(3n+1) { border-inline-start: 0; }
     .filters b { margin-inline-start: auto; }
-    .map-root .maplibregl-ctrl-top-right { margin-block-start: 10.25rem; }
+    .filters .kinds img { display: none; }
+    .filters .kinds button { gap: 0.35rem; }
+    .filters .status { border-block-start: 1px solid var(--color-ink); padding: 0.35rem 0.6rem; font-size: 0.8rem; white-space: nowrap; }
+      .map-root .maplibregl-ctrl-top-right { margin-block-start: 10.75rem; }
     .card .photo { height: 6.5rem; }
     .note-bar { display: none; }
     .note-flow { display: block; }
