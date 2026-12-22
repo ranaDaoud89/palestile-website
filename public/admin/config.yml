@@ -12,9 +12,9 @@ locale: ar
 
 media_folder: public/uploads/cms
 public_folder: /uploads/cms
-media_library:
-  config:
-    max_file_size: 1500000 # bytes (1500 KB)
+# Upload limit (1500 KB) is set per field: a top-level media_library needs a `name`,
+# and Decap's built-in library has none.
+logo_url: /brand/logo.webp
 
 slug:
   encoding: unicode
@@ -31,8 +31,14 @@ collections:
     identifier_field: title
     slug: '{{title}}'
     summary: '{{title}}'
+    sortable_fields: [title, category]
+    view_filters:
+      - { label: بيوت, field: category, pattern: house }
+      - { label: فنانون, field: category, pattern: artist }
+      - { label: مصانع, field: category, pattern: factory }
+      - { label: نشاطات ثقافية, field: category, pattern: cultural }
     fields:
-      - { name: title, label: الاسم, widget: string }
+      - { name: title, label: الاسم, widget: string, hint: 'كما سيظهر على الخريطة، مثل: بيت آل جقمان' }
       - name: category
         label: التصنيف
         widget: select
@@ -41,10 +47,10 @@ collections:
           - { label: فنان, value: artist }
           - { label: مصنع, value: factory }
           - { label: مؤسسة ثقافية, value: cultural }
-      - { name: location, label: الموقع على الخريطة, widget: map, default: '{"type":"Point","coordinates":[35.2,31.9]}', hint: 'اضغطي على الخريطة لتحديد المكان' }
-      - { name: address, label: العنوان, widget: string, required: false }
-      - { name: pageSlug, label: معرّف الصفحة المرتبطة, widget: string, required: false, hint: 'آخر جزء من رابط الصفحة، مثل: مصنع-اصلان-2 (حروف وأرقام وشرطات فقط، بدون / أو نقاط أو مسافات). اتركيه فارغاً إن لم توجد صفحة عن هذا المكان', pattern: ['^[^\s/\\.?#%:]+$', 'حروف وأرقام وشرطات فقط، بدون / أو نقاط أو مسافات'] }
-      - { name: externalUrl, label: رابط خارجي, widget: string, required: false, hint: 'يبدأ بـ http:// أو https://', pattern: ['^https?://\S+$', 'يجب أن يبدأ الرابط بـ http:// أو https://'] }
+      - { name: location, label: الموقع على الخريطة, widget: map, default: '{"type":"Point","coordinates":[35.2,31.9]}', hint: 'كبّري الخريطة ثم اضغطي على موقع المكان' }
+      - { name: address, label: العنوان, widget: string, required: false, hint: 'بالعربية؛ الأجزاء المكتوبة بأحرف لاتينية لا تظهر للزوار' }
+      - { name: pageSlug, label: صفحة هذا المكان, widget: pagelink, required: false, hint: 'اختاري الصفحة التي يفتحها زر «اقرأ المزيد». الصفحات التي لم تُنشر بعد لا تظهر هنا. إن لم توجد صفحة، اتركي «بدون صفحة»', pattern: ['^[^\s/\\.?#%:]+$', 'حروف وأرقام وشرطات فقط، بدون / أو نقاط أو مسافات'] }
+      - { name: externalUrl, label: رابط خارجي, widget: string, required: false, hint: 'يظهر فقط إذا لم تكن للمكان صفحة. يبدأ بـ https://', pattern: ['^https?://\S+$', 'يجب أن يبدأ الرابط بـ http:// أو https://'] }
 
   - name: posts
     label: الأرشيف
@@ -55,6 +61,7 @@ collections:
     create: true
     filter: { field: category, value: archive }
     identifier_field: slug
+    sortable_fields: [date, title]
     slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
     summary: '{{title}}'
     fields:
@@ -69,8 +76,8 @@ collections:
         pattern: ['[A-Za-z0-9\u0621-\u064A\u0660-\u0669\u066E-\u066F\u0671-\u06D3\u06D5\u06EE-\u06FC\u06FF]', 'يجب أن يحتوي الرابط على حرف أو رقم واحد على الأقل']
       - { name: date, label: التاريخ, widget: datetime, format: 'YYYY-MM-DDTHH:mm:ss', date_format: 'YYYY-MM-DD', time_format: 'HH:mm' }
       - { name: category, label: التصنيف, widget: hidden, default: archive }
-      - { name: cover, label: صورة الغلاف, widget: image, required: false, hint: 'صورة بعرض 1600 بكسل أو أقل' }
-      - { name: body, label: النص, widget: markdown }
+      - { name: cover, label: صورة الغلاف, widget: image, required: false, hint: 'صورة بعرض 1600 بكسل أو أقل، وحجمها أقل من 1.5 ميغابايت', media_library: { config: { max_file_size: 1500000 } } }
+      - { name: body, label: النص, widget: markdown, media_library: { config: { max_file_size: 1500000 } } }
 
   - name: articles
     label: مقالات صحفية
@@ -80,10 +87,11 @@ collections:
     format: json
     create: true
     identifier_field: title
+    sortable_fields: [date, title]
     slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
     summary: '{{title}}'
     fields:
       - { name: title, label: العنوان, widget: string }
       - { name: url, label: رابط المقال, widget: string, hint: 'يبدأ بـ http:// أو https://', pattern: ['^https?://\S+$', 'يجب أن يبدأ الرابط بـ http:// أو https://'] }
-      - { name: image, label: صورة, widget: image, required: false, hint: 'صورة بعرض 1600 بكسل أو أقل' }
+      - { name: image, label: صورة, widget: image, required: false, hint: 'صورة بعرض 1600 بكسل أو أقل، وحجمها أقل من 1.5 ميغابايت', media_library: { config: { max_file_size: 1500000 } } }
       - { name: date, label: التاريخ, widget: datetime, format: 'YYYY-MM-DD', time_format: false, required: false }

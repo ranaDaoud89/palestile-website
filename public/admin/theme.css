@@ -1,0 +1,85 @@
+/* PALESTILE theme for Decap. Selectors target the component names Decap puts in its class names, so
+   recheck this file when the pinned Decap version changes. Colours mirror src/styles/tokens.css. */
+@font-face { font-family: 'Kufam'; src: url('/vendor/fonts/kufam-arabic.woff2') format('woff2'); font-weight: 400 900; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: 'Kufam'; src: url('/vendor/fonts/kufam-latin.woff2') format('woff2'); font-weight: 400 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: 'Readex Pro'; src: url('/vendor/fonts/readex-pro-arabic.woff2') format('woff2'); font-weight: 160 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: 'Readex Pro'; src: url('/vendor/fonts/readex-pro-latin.woff2') format('woff2'); font-weight: 160 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+:root {
+  --bg: #e7e0d1; --surface: #f1ebdd; --cream: #f1eada; --field: #fbf8f0; --ink: #15110d; --ink-soft: #4a4136;
+  --accent: #b3141c; --accent-deep: #8f0f16; --accent-ink: #f6efe1; --green: #349f61; --brown: #754b30;
+  --grout: rgb(21 17 13 / 0.22);
+}
+html, body { background: var(--bg) !important; color: var(--ink); }
+body, body input, body textarea, body select, body button { font-family: 'Readex Pro', system-ui, sans-serif !important; }
+body h1, body h2, body h3 { font-family: 'Kufam', system-ui, sans-serif !important; color: var(--brown); }
+html body :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* header: the cream field the logo was drawn on, with the site's brown rule */
+html body [class*="-AppHeader-css"] { background: var(--cream); box-shadow: none; border-block-end: 2px solid var(--brown); }
+html body [class*="-AppHeaderButton"] { color: var(--ink-soft); }
+html body [class*="-AppHeaderButton"] [class*="IconWrapper"] { color: inherit; }
+html body [class*="-AppHeaderButton"]:hover, html body .header-link-active, html body .header-link-active [class*="IconWrapper"] { color: var(--accent) !important; background: transparent; }
+html body [class*="-AppHeaderSiteLink"], html body [class*="-AppHeaderLogo"] img { max-height: 2rem; width: auto; }
+
+/* one main action colour */
+html body [class*="-AppHeaderQuickNewButton"], html body [class*="-CollectionTopNewButton"],
+html body [class*="-WorkflowTop"] [class*="-StyledDropdownButton"],
+html body [class*="-LoginButton"], html body [class*="-PublishButton"], html body [class*="-DeleteButton"] + [class*="-SaveButton"],
+html body [class*="-SaveButton"] { background: var(--accent); color: var(--accent-ink); border-radius: 2px; box-shadow: none; font-weight: 600; }
+html body [class*="-AppHeaderQuickNewButton"]:hover, html body [class*="-CollectionTopNewButton"]:hover,
+html body [class*="-LoginButton"]:hover, html body [class*="-SaveButton"]:hover { background: var(--accent-deep); }
+html body [class*="-SaveButton"]:disabled { background: var(--grout); color: var(--ink-soft); }
+html body [class*="-StatusButton"] { background: var(--surface); color: var(--ink); border: 1px solid var(--ink); border-radius: 2px; }
+
+/* entry names are read in a long list: the text face, not the display face */
+html body [class*="-ListCardTitle"], html body [class*="-CardHeading"] { font-family: 'Readex Pro', system-ui, sans-serif !important; color: var(--ink); font-weight: 500; }
+
+/* flat panels */
+html body [class*="-SidebarContainer"], html body [class*="-CollectionTopContainer"], html body [class*="-ListCard-"],
+html body [class*="-GridCard"], html body [class*="-WorkflowTop"]:not([class*="Row"]):not([class*="Description"]):not([class*="Heading"]) { background: var(--surface); border: 1px solid var(--grout); border-radius: 2px; box-shadow: none; }
+html body [class*="-ListCard-"]:hover { border-color: var(--ink); }
+html body [class*="-ListCardLink"]:hover { background: var(--cream); }
+html body [class*="-SidebarHeading"] { color: var(--brown); font-family: 'Kufam', system-ui, sans-serif; }
+html body [class*="-SidebarNavLink"] { color: var(--ink-soft); border: 0; border-inline-start: 3px solid transparent; }
+html body [class*="-SidebarNavLink"]:hover, html body .sidebar-active { background: var(--bg); color: var(--accent); border-inline-start-color: var(--accent); }
+html body [class*="-SidebarNavLink"] [class*="IconWrapper"] { color: inherit; }
+html body [class*="-SearchInput"] { background: transparent; color: var(--ink); }
+html body [class*="-InputContainer"] { background: var(--field); border: 1px solid var(--grout); border-radius: 2px; }
+
+/* Decap reserves the sidebar's room on the left; in Arabic the sidebar is on the right */
+html[dir='rtl'] body [class*="-CollectionMain"] { padding-left: 0; padding-right: 280px; }
+/* Decap has no narrow layout: stack the sidebar above the list on phones and small tablets */
+@media (max-width: 50rem) {
+  html body [class*="-CollectionContainer"] { display: block; margin-inline: 0.75rem; }
+  html body [class*="-SidebarContainer"] { position: static; inline-size: 100%; max-block-size: none; margin-block-end: 1rem; }
+  html[dir='rtl'] body [class*="-CollectionMain"] { padding: 0; }
+  html body [class*="-CollectionTopContainer"], html body [class*="-ListCard-"], html body [class*="-CardsGrid"] { inline-size: 100%; margin-inline: 0; }
+}
+
+/* editor */
+html body [class*="-EditorContainer"], html body [class*="-ControlPaneContainer"] { background: var(--bg); }
+html body [class*="-ToolbarContainer"] { background: var(--cream); box-shadow: none; border-block-end: 2px solid var(--brown); }
+html body [class*="-BackStatus"] { color: #1f6b40; }
+/* the round preview buttons sit over the first field's label in Arabic: give them their own strip */
+html[dir='rtl'] body [class*="-ControlPaneContainer"] { padding-right: 4.5rem; }
+html body [class*="-FieldLabel"] { background: transparent; color: var(--brown); font-family: 'Kufam', system-ui, sans-serif; font-size: 0.95rem; font-weight: 700; padding-inline: 0; }
+html body [class*="-ControlHint"] { color: var(--ink-soft); font-size: 0.85rem; line-height: 1.7; }
+html body [class*="-ControlContainer"] input:not([type='checkbox']), html body [class*="-ControlContainer"] textarea,
+html body [class*="-ControlContainer"] select, html body [class*="-ControlContainer"] [class$="-control"] {
+  background-color: var(--field); color: var(--ink); border: 1px solid var(--ink); border-radius: 2px;
+}
+html body [class*="-ControlContainer"] select { inline-size: 100%; min-block-size: 3rem; padding: 0.5rem 1rem; font-size: 1rem; }
+
+/* workflow board: "ready" is the site's green */
+html body [class*="-ColumnHeader"] { border-radius: 2px; font-family: 'Kufam', system-ui, sans-serif; background: var(--surface); color: var(--ink); border-block-end: 3px solid var(--grout); }
+html body [class*="-Column-"]:last-child [class*="-ColumnHeader"] { border-block-end-color: var(--green); }
+
+/* login */
+html body [class*="-StyledAuthenticationPage"] { background: var(--cream); }
+html body [class*="-StyledAuthenticationPage"] img { max-width: min(26rem, 80vw); height: auto; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* Decap draws curved tabs beside each label for its boxed style; flat labels need none */
+html body [class*="-FieldLabel"]::before, html body [class*="-FieldLabel"]::after { display: none; }
+html body [class*="-LoginButton"] { padding-inline: 1.5rem; gap: 0.6rem; min-block-size: 3rem; }
