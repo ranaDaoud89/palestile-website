@@ -41,7 +41,25 @@ describe('Decap config', () => {
   it('stores media in public/uploads/cms with a 1500 KB limit (bytes)', () => {
     expect(config.media_folder).toBe('public/uploads/cms');
     expect(config.public_folder).toBe('/uploads/cms');
-    expect(config.media_library.config.max_file_size).toBe(1500000);
+    // Decap rejects a top-level media_library without `name` (the built-in library has none),
+    // so the limit sits on each field that uploads
+    if (config.media_library) expect(config.media_library.name).toBeTruthy();
+    const uploading = config.collections.flatMap((c: any) => c.fields).filter((f: any) => ['image', 'markdown'].includes(f.widget));
+    expect(uploading.map((f: any) => f.name).sort()).toEqual(['body', 'cover', 'image']);
+    for (const f of uploading) expect(f.media_library?.config?.max_file_size, f.name).toBe(1500000);
+  });
+
+  it('starts Decap once: auto-init is off before the bundle loads', () => {
+    const flag = html.indexOf('CMS_MANUAL_INIT = true');
+    expect(flag).toBeGreaterThan(-1);
+    expect(flag).toBeLessThan(html.indexOf('unpkg.com/decap-cms'));
+  });
+
+  it('places are picked, filtered and sorted rather than typed and scrolled', () => {
+    const c = collection('markers');
+    expect(field(c, 'pageSlug').widget).toBe('pagelink');
+    expect(c.view_filters.map((f: any) => f.pattern).sort()).toEqual(['artist', 'cultural', 'factory', 'house']);
+    for (const n of ['markers', 'posts', 'articles']) expect(collection(n).sortable_fields.length, n).toBeGreaterThan(0);
   });
 
   it('admin page is pinned, noindex and RTL Arabic', () => {
@@ -69,7 +87,6 @@ describe('Decap config', () => {
       const slug = JSON.parse(readFileSync(`src/content/markers/${f}`, 'utf8')).pageSlug;
       if (slug) expect(ps.test(slug), `${f}: ${slug}`).toBe(true);
     }
-    expect(field(c, 'pageSlug').hint).toMatch(/\//);
     const keys = schemaKeys('markers: defineCollection');
     for (const n of names(c)) expect(keys, `markers.${n} not in schema`).toContain(n);
   });

@@ -2,22 +2,16 @@
 import Base from '../layouts/Base.astro';
 import { getCollection } from 'astro:content';
 import { loadMarkers } from '../lib/marker-collection';
-import sharp from 'sharp';
+import { firstPhoto } from '../lib/first-image';
 import { arabicAddress } from '../lib/markers';
 import { entryPath } from '../lib/paths';
 import { safeJson } from '../lib/safe-json';
 
 // the card leads with the place's own photo: the first image in its page, when it has one
 const entries = [...(await getCollection('pages')), ...(await getCollection('posts'))];
-const isPhoto = async (src: string) => {
-  try { const { width, height } = await sharp(`public${src}`).metadata(); return !!width && !!height && width / height <= 2; } catch { return false; } // wide strips are pattern banners, not photos
-};
-const firstImage = async (href?: string) => {
-  const e = href ? entries.find((x) => entryPath(x.data) === href) : undefined;
-  for (const m of e?.body?.matchAll(/\((\/uploads\/[^)\s]+\.webp)\)/g) ?? []) if (await isPhoto(m[1])) return m[1];
-};
+const photoFor = async (href?: string) => firstPhoto(href ? entries.find((x) => entryPath(x.data) === href)?.body : undefined);
 const baseMarkers = await loadMarkers();
-const markers = await Promise.all(baseMarkers.map(async (m) => ({ ...m, address: arabicAddress(m.address), image: await firstImage(m.href) })));
+const markers = await Promise.all(baseMarkers.map(async (m) => ({ ...m, address: arabicAddress(m.address), image: await photoFor(m.href) })));
 
 const labels = { house: 'بيوت', artist: 'فنانون', factory: 'مصانع', cultural: 'نشاطات ثقافية' } as const;
 const kinds = Object.keys(labels) as (keyof typeof labels)[];

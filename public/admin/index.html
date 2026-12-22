@@ -5,9 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>إدارة المحتوى | PALESTILE</title>
+    <link rel="icon" href="/brand/icon.png" />
+    <link rel="stylesheet" href="/admin/theme.css" />
   </head>
   <body>
+    <script>
+      // We start Decap ourselves below; without this the bundle also starts itself.
+      window.CMS_MANUAL_INIT = true;
+    </script>
     <script src="https://unpkg.com/decap-cms@3.20.0/dist/decap-cms.js"></script>
+    <script src="/admin/admin.js"></script>
     <script>
       // Decap merges this over config.yml. base_url must be this origin: left empty,
       // the GitHub backend would send the login to api.netlify.com.
