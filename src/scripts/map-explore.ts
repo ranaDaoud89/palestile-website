@@ -3,7 +3,6 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { themeStyle } from '../lib/map-style';
 import { searchMarkers } from '../lib/map-search';
 import { inBounds, byDistance } from '../lib/map-explore';
-import { tileCanvas } from '../lib/tile-art';
 import type { Category, Marker } from '../lib/markers';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
@@ -24,9 +23,6 @@ const places = document.querySelector<HTMLDetailsElement>('[data-places]');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isSheet = () => matchMedia('(max-width: 48rem)').matches;
 
-// the little tile pictures in the filter buttons are drawn, not downloaded
-document.querySelectorAll<HTMLCanvasElement>('canvas[data-tile]').forEach((c) => c.getContext('2d')!.drawImage(tileCanvas(c.dataset.tile as Category, 22), 0, 0));
-
 function hasWebGL() {
   try {
     const c = document.createElement('canvas');
@@ -37,7 +33,7 @@ function fallback() { root.classList.add('no-gl'); if (places) places.open = tru
 
 const toFeature = (m: Marker) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [m.lng, m.lat] }, properties: { id: m.id, category: m.category } });
 const collection = (ms: Marker[]) => ({ type: 'FeatureCollection' as const, features: ms.map(toFeature) });
-const imageData = (c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
+const iconUrl = (c: Category) => `/icons/${c}.png`; // the original WordPress marker art
 
 async function start() {
   if (!hasWebGL()) return fallback();
@@ -93,7 +89,8 @@ async function start() {
     if (m.id === selectedId) b.setAttribute('aria-current', 'true');
     const thumb = document.createElement('img');
     thumb.className = 'thumb'; thumb.alt = ''; thumb.width = 52; thumb.height = 52; thumb.loading = 'lazy';
-    thumb.src = m.image ?? tileCanvas(m.category, 52).toDataURL();
+    thumb.src = m.image ?? iconUrl(m.category);
+    if (!m.image) thumb.classList.add('icon');
     const text = document.createElement('span');
     const t = document.createElement('strong'); t.textContent = m.title;
     const s = document.createElement('small'); s.textContent = [LABELS[m.category], m.address].filter(Boolean).join(' · ');
@@ -130,21 +127,18 @@ async function start() {
     }
   }
 
-  // ---- map layers: a pin is a tile
+  // ---- map layers: the original marker icons
   const ZOOM = (k: number) => ['interpolate', ['linear'], ['zoom'], 5, 0.5 * k, 9, 0.75 * k, 13, 1 * k];
-  function addLayers() {
-    for (const c of CATS) {
-      map.addImage(`tile-${c}`, imageData(tileCanvas(c, 34)), { pixelRatio: 2 });
-      map.addImage(`tile-${c}-on`, imageData(tileCanvas(c, 34, 2, true)), { pixelRatio: 2 });
-    }
+  async function addLayers() {
+    await Promise.all(CATS.map(async (c) => map.addImage(`pin-${c}`, (await map.loadImage(iconUrl(c))).data, { pixelRatio: 2 })));
     map.addSource('places', { type: 'geojson', data: collection(markers) });
     map.addSource('hover', { type: 'geojson', data: collection([]) });
     map.addSource('selected', { type: 'geojson', data: collection([]) });
-    const icon = (suffix: string) => ['concat', 'tile-', ['get', 'category'], suffix];
-    const base = { type: 'symbol', layout: { 'icon-allow-overlap': true, 'icon-ignore-placement': true } } as const;
-    map.addLayer({ ...base, id: 'pins', source: 'places', layout: { ...base.layout, 'icon-image': icon(''), 'icon-size': ZOOM(1) as any } });
-    map.addLayer({ ...base, id: 'pin-hover', source: 'hover', layout: { ...base.layout, 'icon-image': icon(''), 'icon-size': ZOOM(1.3) as any } });
-    map.addLayer({ ...base, id: 'pin-selected', source: 'selected', layout: { ...base.layout, 'icon-image': icon('-on'), 'icon-size': ZOOM(1.5) as any } });
+    const icon = ['concat', 'pin-', ['get', 'category']];
+    const base = { type: 'symbol', layout: { 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-anchor': 'bottom' } } as const;
+    map.addLayer({ ...base, id: 'pins', source: 'places', layout: { ...base.layout, 'icon-image': icon, 'icon-size': ZOOM(1) as any } });
+    map.addLayer({ ...base, id: 'pin-hover', source: 'hover', layout: { ...base.layout, 'icon-image': icon, 'icon-size': ZOOM(1.3) as any } });
+    map.addLayer({ ...base, id: 'pin-selected', source: 'selected', layout: { ...base.layout, 'icon-image': icon, 'icon-size': ZOOM(1.5) as any } });
   }
 
   const setSource = (id: string, ms: Marker[]) => (map.getSource(id) as maplibregl.GeoJSONSource | undefined)?.setData(collection(ms));
@@ -171,7 +165,7 @@ async function start() {
     const photo = $('[data-photo]');
     photo.hidden = !m.image;
     photo.replaceChildren(...(m.image ? [Object.assign(new Image(), { src: m.image, alt: '' })] : []));
-    $('[data-kind-label]').replaceChildren(Object.assign(new Image(22, 22), { src: tileCanvas(m.category, 22).toDataURL(), alt: '' }), LABELS[m.category]);
+    $('[data-kind-label]').replaceChildren(Object.assign(new Image(22, 22), { src: iconUrl(m.category), alt: '' }), LABELS[m.category]);
     $('[data-title]').textContent = m.title;
     const addr = $('[data-address]'); addr.textContent = m.address ?? ''; addr.hidden = !m.address;
     const link = $<HTMLAnchorElement>('[data-link]');
@@ -204,8 +198,8 @@ async function start() {
   }
 
   // ---- wiring
-  map.on('load', () => {
-    addLayers();
+  map.on('load', async () => {
+    await addLayers();
     map.on('moveend', () => refreshList());
     refreshList(true);
     const linked = /^#place-(.+)$/.exec(location.hash);
