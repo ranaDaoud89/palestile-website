@@ -49,14 +49,20 @@ export function normalizeApiPath(raw: string): string | null {
   return safeSegments(decoded) ? decoded : null;
 }
 
-export function isAdmin(email: string, admins: string | undefined): boolean {
-  const e = (email ?? '').trim().toLowerCase();
+/** Is this GitHub username on the comma-separated list? GitHub usernames ignore case. */
+export function isAdmin(login: string, admins: string | undefined): boolean {
+  const e = (login ?? '').trim().toLowerCase();
   if (!e) return false;
   return (admins ?? '')
     .split(',')
     .map((a) => a.trim().toLowerCase())
     .filter(Boolean)
     .includes(e);
+}
+
+/** Who may use the CMS at all: listed editors, plus the admins. */
+export function isEditor(login: string, env: { CMS_ADMINS: string; CMS_EDITORS: string }): boolean {
+  return isAdmin(login, env.CMS_EDITORS) || isAdmin(login, env.CMS_ADMINS);
 }
 
 /** A ref name under refs/heads/cms/ with at least one more safe segment. */
@@ -159,7 +165,7 @@ function checkLabels(body: unknown): Decision {
 
 export function decide(
   req: { method: string; path: string; body?: unknown },
-  user: { email: string },
+  user: { login: string },
   env: { GITHUB_REPO: string; CMS_ADMINS: string },
 ): Decision {
   const method = String(req.method || '').toUpperCase();
@@ -212,7 +218,7 @@ export function decide(
       return onlyClose ? ALLOW : forbidden('pull requests may only be closed');
     }
     if (method === 'PUT' && n === 3 && c === 'merge') {
-      if (!isAdmin(user?.email, env.CMS_ADMINS)) return forbidden('only admins may publish');
+      if (!isAdmin(user?.login, env.CMS_ADMINS)) return forbidden('only admins may publish');
       // The proxy checks the diff at exactly this commit before GitHub merges it (see isAllowedCompare).
       return hasGitSha(req.body) ? ALLOW : forbidden('a commit sha is required');
     }

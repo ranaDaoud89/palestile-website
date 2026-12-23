@@ -4,9 +4,9 @@ import { blob, mainFiles, treeResponse, hex40 } from './helpers';
 
 const SHA = 'a'.repeat(40);
 
-const env = { GITHUB_REPO: 'ranaDaoud89/palestile-website', CMS_ADMINS: ' Owner@Example.org , second@example.org' };
-const editor = { email: 'editor@example.org' };
-const admin = { email: 'owner@example.org' };
+const env = { GITHUB_REPO: 'ranaDaoud89/palestile-website', CMS_ADMINS: ' Owner-User , second-user' };
+const editor = { login: 'editor-user' };
+const admin = { login: 'owner-user' };
 const R = 'repos/ranaDaoud89/palestile-website';
 
 const ok = (method: string, path: string, body?: unknown, user = editor) => decide({ method, path, body }, user, env);
@@ -202,9 +202,9 @@ describe('decide: pull requests', () => {
     const body = { commit_message: 'm', sha: SHA, merge_method: 'merge' };
     expect(ok('PUT', `${R}/pulls/7/merge`, body)).toMatchObject({ ok: false, status: 403 });
     expect(ok('PUT', `${R}/pulls/7/merge`, body, admin)).toEqual({ ok: true });
-    expect(ok('PUT', `${R}/pulls/7/merge`, body, { email: 'SECOND@example.org' })).toEqual({ ok: true });
+    expect(ok('PUT', `${R}/pulls/7/merge`, body, { login: 'SECOND-user' })).toEqual({ ok: true });
     expect(decide({ method: 'PUT', path: `${R}/pulls/7/merge`, body }, admin, { ...env, CMS_ADMINS: '' })).toMatchObject({ ok: false, status: 403 });
-    expect(decide({ method: 'PUT', path: `${R}/pulls/7/merge`, body }, { email: '' }, { ...env, CMS_ADMINS: 'a@b.org,,' })).toMatchObject({ ok: false, status: 403 });
+    expect(decide({ method: 'PUT', path: `${R}/pulls/7/merge`, body }, { login: '' }, { ...env, CMS_ADMINS: 'someone,,' })).toMatchObject({ ok: false, status: 403 });
   });
 });
 

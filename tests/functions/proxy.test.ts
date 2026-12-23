@@ -8,12 +8,13 @@ const BOT = 'test-bot-token-NOT-REAL-0123456789abcdef';
 const SECRET = 'k'.repeat(40);
 const REPO = 'ranaDaoud89/palestile-website';
 const env = {
-  CF_ACCESS_TEAM_DOMAIN: 'palestile-test',
-  CF_ACCESS_AUD: 'test-aud',
+  GITHUB_CLIENT_ID: 'Iv1testclient',
+  GITHUB_CLIENT_SECRET: 'test-client-secret-not-real',
+  CMS_EDITORS: 'editor-user',
   SESSION_SECRET: SECRET,
   GITHUB_TOKEN: BOT,
   GITHUB_REPO: REPO,
-  CMS_ADMINS: 'owner@example.org',
+  CMS_ADMINS: 'owner-user',
 };
 const API = `${ORIGIN}/api/github`;
 const R = `${API}/repos/${REPO}`;
@@ -47,7 +48,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const session = (email = 'editor@example.org', exp = Math.floor(Date.now() / 1000) + 3600) => signSession({ email, exp }, SECRET);
+const session = (login = 'editor-user', exp = Math.floor(Date.now() / 1000) + 3600) => signSession({ login, exp }, SECRET);
 
 async function call(url: string, init: RequestInit & { token?: string | null; scheme?: string } = {}, e: Record<string, unknown> = env) {
   const headers = new Headers(init.headers);
@@ -79,10 +80,16 @@ describe('authentication', () => {
   });
 
   it('answers 401 for an expired session and one signed with another secret', async () => {
-    const expired = await session('editor@example.org', Math.floor(Date.now() / 1000) - 5);
+    const expired = await session('editor-user', Math.floor(Date.now() / 1000) - 5);
     expect((await call(`${R}/branches/main`, { token: expired })).status).toBe(401);
-    const other = await signSession({ email: 'owner@example.org', exp: Math.floor(Date.now() / 1000) + 60 }, 'z'.repeat(40));
+    const other = await signSession({ login: 'owner-user', exp: Math.floor(Date.now() / 1000) + 60 }, 'z'.repeat(40));
     expect((await call(`${R}/pulls/1/merge`, { method: 'PUT', token: other, body: '{}' })).status).toBe(401);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('cuts off a live session once its account is removed from the lists', async () => {
+    const res = await call(`${R}/branches/main`, {}, { ...env, CMS_EDITORS: 'someone-else' });
+    expect(res.status).toBe(401);
     expect(calls).toHaveLength(0);
   });
 
@@ -96,7 +103,7 @@ describe('GET /user', () => {
   it('answers with the editor identity, without calling GitHub', async () => {
     const res = await call(`${API}/user`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ login: 'editor@example.org', name: 'editor@example.org', email: 'editor@example.org', avatar_url: '' });
+    expect(await res.json()).toEqual({ login: 'editor-user', name: 'editor-user', email: '', avatar_url: '' });
     expect(calls).toHaveLength(0);
   });
 });
@@ -239,7 +246,7 @@ describe('pull request head check (R6b)', () => {
     upstream = (c) => (c.method === 'GET' ? prResponse('cms/posts/x') : new Response('{"merged":true}', { headers: { 'Content-Type': 'application/json' } }));
     const prev = upstream;
     upstream = (c) => (c.url.includes('/compare/') ? compareResponse(['src/content/posts/x.md']) : prev(c));
-    const res = await call(`${R}/pulls/5/merge`, { method: 'PUT', body: `{"sha":"${SHA}","merge_method":"merge"}`, token: await session('Owner@Example.org') });
+    const res = await call(`${R}/pulls/5/merge`, { method: 'PUT', body: `{"sha":"${SHA}","merge_method":"merge"}`, token: await session('Owner-User') });
     expect(res.status).toBe(200);
     expect(calls.map((c) => `${c.method} ${new URL(c.url).pathname}`)).toEqual([
       `GET /repos/${REPO}/pulls/5`,
@@ -309,8 +316,8 @@ describe('limits and configuration', () => {
     ['GITHUB_TOKEN', ''],
     ['GITHUB_REPO', undefined],
     ['GITHUB_REPO', 'not a repo'],
-    ['CF_ACCESS_TEAM_DOMAIN', undefined],
-    ['CF_ACCESS_AUD', undefined],
+    ['GITHUB_CLIENT_ID', undefined],
+    ['GITHUB_CLIENT_SECRET', undefined],
   ])('answers 500 with a generic message when %s is %s', async (name, value) => {
     const res = await call(`${R}/branches/main`, {}, { ...env, [name]: value });
     expect(res.status).toBe(500);
@@ -461,7 +468,7 @@ describe('publish checks the diff GitHub will squash (I1)', () => {
       headers: { 'Content-Type': 'application/json' },
     });
   const merged = () => new Response('{"merged":true}', { headers: { 'Content-Type': 'application/json' } });
-  const admin = () => session('owner@example.org');
+  const admin = () => session('owner-user');
   const mergeBody = (sha = SHA) => JSON.stringify({ commit_message: 'Automatically generated. Merged on Decap CMS.', sha, merge_method: 'squash' });
   const route = (compare: () => Response) => (c: Call) =>
     c.method !== 'GET' ? merged() : c.url.includes('/compare/') ? compare() : prResponse();

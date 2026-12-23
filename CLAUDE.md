@@ -30,7 +30,7 @@ The site is generated from a one-time snapshot of the live WordPress.com site; t
 - **Map data.** `scripts/extract-markers.ts` reads the WP Google Maps plugin REST endpoint (`/wp-json/wpgmza/v1/markers`, `/categories`) (historical, one-time) and `scripts/migrate-to-cms.ts` split the result into `src/content/markers/*.json` (50 markers, categories house/artist/factory/cultural), now the source of truth, with icons in `public/icons`; `src/data/markers.json` no longer exists. `src/lib/markers.ts` links a marker to a page by title via `normalizeTitle`/`matchPage`: markers without a matching page set no `pageSlug` and open a card without a "read more" link. The map UI is MapLibre GL, not Google Maps and never `tile.openstreetmap.org`.
 - **Static only.** No server or database. `astro.config.mjs` sets `trailingSlash: 'always'` and `ar` as the default i18n locale without a URL prefix, so adding English later should not change Arabic URLs.
 
-- **CMS.** Decap CMS at `/admin/` (`public/admin/config.yml`) edits markers, archive posts and articles through Cloudflare Pages Functions in `functions/` (`auth.ts`, `api/github/[[path]].ts`, `_lib/`) behind Cloudflare Access. Editors only write `cms/*` branches; admins merge. Setup and editor guide: `docs/cms.md`.
+- **CMS.** Decap CMS at `/admin/` (`public/admin/config.yml`) edits markers, archive posts and articles through Cloudflare Pages Functions in `functions/` (`auth.ts`, `api/github/[[path]].ts`, `_lib/`), with GitHub OAuth sign-in limited to the usernames in `CMS_EDITORS` / `CMS_ADMINS`. Editors only write `cms/*` branches; admins merge. Setup and editor guide: `docs/cms.md`.
 
 ## Gotchas
 
