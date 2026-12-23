@@ -1,29 +1,20 @@
-// GET /auth: turns the Cloudflare Access identity into a short CMS session for Decap.
-import { verifyAccessJwt } from './_lib/access';
-import { signSession, SESSION_TTL_SECONDS } from './_lib/session';
-import { renderAuthResult } from './_lib/auth-page';
+// GET /auth: opened by Decap in a popup. Sends the editor to GitHub; /auth/callback finishes the sign-in.
+import { b64urlEncode } from './_lib/encoding';
 import { readEnv, MISCONFIGURED, type Ctx } from './_lib/env';
-
-const textHeaders = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' };
+import { stateCookie, textResponse } from './_lib/oauth';
 
 export async function onRequestGet({ request, env: rawEnv }: Ctx): Promise<Response> {
   const env = readEnv(rawEnv);
-  if (!env) return new Response(MISCONFIGURED, { status: 500, headers: textHeaders });
+  if (!env) return textResponse(500, MISCONFIGURED);
 
-  const jwt = request.headers.get('Cf-Access-Jwt-Assertion') ?? '';
-  const identity = jwt ? await verifyAccessJwt(jwt, { teamDomain: env.CF_ACCESS_TEAM_DOMAIN, aud: env.CF_ACCESS_AUD }) : null;
-  if (!identity) return new Response('Unauthorized', { status: 401, headers: textHeaders });
-
-  const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
-  const token = await signSession({ email: identity.email, exp }, env.SESSION_SECRET);
-  return new Response(renderAuthResult(token), {
-    status: 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'Referrer-Policy': 'no-referrer',
-      'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-    },
+  const state = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  const to = new URL('https://github.com/login/oauth/authorize');
+  to.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
+  to.searchParams.set('redirect_uri', `${new URL(request.url).origin}/auth/callback`);
+  // No scope: sign-in only needs to know who the account is.
+  to.searchParams.set('state', state);
+  return new Response(null, {
+    status: 302,
+    headers: { Location: to.toString(), 'Set-Cookie': stateCookie(state, 600), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
   });
 }

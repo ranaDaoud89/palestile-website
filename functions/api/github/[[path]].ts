@@ -1,7 +1,7 @@
 // /api/github/*: Decap's GitHub API root. Checks the CMS session and the policy, then forwards
 // to api.github.com with the bot token, which never leaves this function.
 import { verifySession } from '../../_lib/session';
-import { decide, normalizeApiPath, prNumberToCheck, isCmsPullRequest, refShaToVerify, isAllowedTreeDiff, isAllowedCompare, mergeShaToVerify, mergeBody, GIT_SHA, BASE_BRANCH } from '../../_lib/policy';
+import { decide, isEditor, normalizeApiPath, prNumberToCheck, isCmsPullRequest, refShaToVerify, isAllowedTreeDiff, isAllowedCompare, mergeShaToVerify, mergeBody, GIT_SHA, BASE_BRANCH } from '../../_lib/policy';
 import { isPlainObject } from '../../_lib/encoding';
 import { readEnv, json, MISCONFIGURED, type Ctx, type Env } from '../../_lib/env';
 
@@ -136,7 +136,8 @@ export async function onRequest({ request, env: rawEnv }: Ctx): Promise<Response
 
   const token = sessionToken(request);
   const user = token ? await verifySession(token, env.SESSION_SECRET) : null;
-  if (!user) return json(401, { message: 'Unauthorized' });
+  // Checked on every request, so removing someone from the lists ends their session at once.
+  if (!user || !isEditor(user.login, env)) return json(401, { message: 'Unauthorized' });
 
   const url = new URL(request.url);
   if (url.pathname !== PREFIX && !url.pathname.startsWith(`${PREFIX}/`)) return json(404, { message: 'Not Found' });
@@ -145,7 +146,7 @@ export async function onRequest({ request, env: rawEnv }: Ctx): Promise<Response
   const method = request.method.toUpperCase();
 
   if (method === 'GET' && path === 'user') {
-    return json(200, { login: user.email, name: user.email, email: user.email, avatar_url: '' });
+    return json(200, { login: user.login, name: user.login, email: '', avatar_url: '' });
   }
 
   let body: unknown = undefined;
