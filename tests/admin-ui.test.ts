@@ -108,4 +108,13 @@ describe('admin theme', () => {
     expect(rules.length).toBeGreaterThan(0);
     for (const rule of rules) expect(rule).toContain(':not([class*="IconWrapper"])');
   });
+
+  // Decap puts the logo in a fixed 300px box; our wide wordmark overflowed it to one side.
+  it('keeps the sign-in logo inside its box, so it sits centred', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('public/admin/theme.css', 'utf8');
+    const rule = css.match(/\[class\*="-CustomIconWrapper"\] img \{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toContain('inline-size: 100%');
+    expect(rule).toContain('block-size: auto');
+  });
 });

@@ -83,3 +83,6 @@ html body [class*="-StyledAuthenticationPage"] img { max-width: min(26rem, 80vw)
 /* Decap draws curved tabs beside each label for its boxed style; flat labels need none */
 html body [class*="-FieldLabel"]::before, html body [class*="-FieldLabel"]::after { display: none; }
 html body [class*="-LoginButton"]:not([class*="IconWrapper"]) { padding-inline: 1.5rem; gap: 0.6rem; min-block-size: 3rem; }
+
+/* the wordmark is wider than Decap's 300px logo box: fit it inside so it sits centred */
+html body [class*="-CustomIconWrapper"] img { display: block; inline-size: 100%; block-size: auto; }
