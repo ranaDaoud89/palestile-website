@@ -97,3 +97,24 @@ describe('previews show what a visitor sees', () => {
     expect(all(tree).some((n) => n.type === 'img' && n.props.src === '/uploads/c.webp')).toBe(true);
   });
 });
+
+describe('admin theme', () => {
+  // "-LoginButton" is also part of the icon wrapper's class (IconWrapper-LoginButtonIcon):
+  // button padding applied to that 48px box leaves the GitHub icon no width.
+  it('styles the login button without catching its icon', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('public/admin/theme.css', 'utf8');
+    const rules = css.match(/\[class\*="-LoginButton"\][^\s,{]*/g) ?? [];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) expect(rule).toContain(':not([class*="IconWrapper"])');
+  });
+
+  // Decap puts the logo in a fixed 300px box; our wide wordmark overflowed it to one side.
+  it('keeps the sign-in logo inside its box, so it sits centred', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('public/admin/theme.css', 'utf8');
+    const rule = css.match(/\[class\*="-CustomIconWrapper"\] img \{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toContain('inline-size: 100%');
+    expect(rule).toContain('block-size: auto');
+  });
+});

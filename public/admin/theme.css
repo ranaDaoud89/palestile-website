@@ -24,10 +24,10 @@ html body [class*="-AppHeaderSiteLink"], html body [class*="-AppHeaderLogo"] img
 /* one main action colour */
 html body [class*="-AppHeaderQuickNewButton"], html body [class*="-CollectionTopNewButton"],
 html body [class*="-WorkflowTop"] [class*="-StyledDropdownButton"],
-html body [class*="-LoginButton"], html body [class*="-PublishButton"], html body [class*="-DeleteButton"] + [class*="-SaveButton"],
+html body [class*="-LoginButton"]:not([class*="IconWrapper"]), html body [class*="-PublishButton"], html body [class*="-DeleteButton"] + [class*="-SaveButton"],
 html body [class*="-SaveButton"] { background: var(--accent); color: var(--accent-ink); border-radius: 2px; box-shadow: none; font-weight: 600; }
 html body [class*="-AppHeaderQuickNewButton"]:hover, html body [class*="-CollectionTopNewButton"]:hover,
-html body [class*="-LoginButton"]:hover, html body [class*="-SaveButton"]:hover { background: var(--accent-deep); }
+html body [class*="-LoginButton"]:not([class*="IconWrapper"]):hover, html body [class*="-SaveButton"]:hover { background: var(--accent-deep); }
 html body [class*="-SaveButton"]:disabled { background: var(--grout); color: var(--ink-soft); }
 html body [class*="-StatusButton"] { background: var(--surface); color: var(--ink); border: 1px solid var(--ink); border-radius: 2px; }
 
@@ -82,4 +82,7 @@ html body [class*="-StyledAuthenticationPage"] img { max-width: min(26rem, 80vw)
 
 /* Decap draws curved tabs beside each label for its boxed style; flat labels need none */
 html body [class*="-FieldLabel"]::before, html body [class*="-FieldLabel"]::after { display: none; }
-html body [class*="-LoginButton"] { padding-inline: 1.5rem; gap: 0.6rem; min-block-size: 3rem; }
+html body [class*="-LoginButton"]:not([class*="IconWrapper"]) { padding-inline: 1.5rem; gap: 0.6rem; min-block-size: 3rem; }
+
+/* the wordmark is wider than Decap's 300px logo box: fit it inside so it sits centred */
+html body [class*="-CustomIconWrapper"] img { display: block; inline-size: 100%; block-size: auto; }
