@@ -37,7 +37,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
           <div class="x-kinds" role="group" aria-label="نوع المكان">
             <button type="button" data-kind="all" aria-pressed="true">الكل</button>
             {kinds.map((k) => (
-              <button type="button" data-kind={k} aria-pressed="false"><img data-tile={k} alt="" width="22" height="22" />{labels[k]}<b>{markers.filter((m) => m.category === k).length}</b></button>
+              <button type="button" data-kind={k} aria-pressed="false"><canvas data-tile={k} width="44" height="44" aria-hidden="true"></canvas>{labels[k]}<b>{markers.filter((m) => m.category === k).length}</b></button>
             ))}
           </div>
 
@@ -55,7 +55,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
 
         <article class="x-detail" data-detail hidden tabindex="-1">
           <button type="button" class="x-back" data-back>رجوع إلى القائمة</button>
-          <img class="x-photo" data-photo alt="" hidden />
+          <div class="x-photo" data-photo hidden></div>
           <div class="x-detail-body">
             <p class="x-kind" data-kind-label></p>
             <h2 data-title></h2>
@@ -112,7 +112,7 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .x-kinds button, .x-regions button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.3rem 0.8rem; font: inherit; font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; color: var(--color-ink); background: transparent; border: 0; border-inline-end: 1px solid var(--color-grout); border-block-end: 1px solid var(--color-grout); margin-block-end: -1px; cursor: pointer; }
   .x-kinds button:hover, .x-regions button:hover { background: var(--color-green); }
   .x-kinds button[aria-pressed='true'] { background: var(--color-ink); color: var(--color-bg); }
-  .x-kinds img { display: block; }
+  .x-kinds canvas { width: 22px; height: 22px; }
   .x-kinds b, .x-regions b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ink-soft); }
   .x-kinds button[aria-pressed='true'] b { color: var(--color-bg); }
   .x-regions { background: var(--color-bg); }
@@ -133,8 +133,9 @@ const kinds = Object.keys(labels) as (keyof typeof labels)[];
   .x-detail:focus { outline: none; }
   .x-back { display: block; width: 100%; min-height: 2.75rem; padding: 0.5rem var(--space-2); text-align: start; font: inherit; font-family: var(--font-display); font-weight: 700; color: var(--color-ink); background: var(--color-bg); border: 0; border-block-end: 1px solid var(--color-ink); cursor: pointer; }
   .x-back:hover { background: var(--color-green); }
-  .x-photo { display: block; width: 100%; height: 11rem; object-fit: cover; border-block-end: 1px solid var(--color-ink); background: var(--color-grout); }
+  .x-photo { display: block; width: 100%; height: 11rem; border-block-end: 1px solid var(--color-ink); background: var(--color-grout); }
   .x-photo[hidden] { display: none; }
+  .x-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .x-detail-body { padding: var(--space-3) var(--space-2) var(--space-3); }
   .x-kind { display: flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--color-ink-soft); font-size: 0.95rem; }
   .x-detail h2 { font-size: 1.7rem; margin: 0.35rem 0; }

@@ -25,7 +25,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isSheet = () => matchMedia('(max-width: 48rem)').matches;
 
 // the little tile pictures in the filter buttons are drawn, not downloaded
-document.querySelectorAll<HTMLImageElement>('[data-tile]').forEach((img) => { img.src = tileCanvas(img.dataset.tile as Category, 22).toDataURL(); });
+document.querySelectorAll<HTMLCanvasElement>('canvas[data-tile]').forEach((c) => c.getContext('2d')!.drawImage(tileCanvas(c.dataset.tile as Category, 22), 0, 0));
 
 function hasWebGL() {
   try {
@@ -168,8 +168,9 @@ async function start() {
     selectedId = m.id;
     hover(null);
     setSource('selected', [m]);
-    const photo = $<HTMLImageElement>('[data-photo]');
-    photo.hidden = !m.image; if (m.image) photo.src = m.image;
+    const photo = $('[data-photo]');
+    photo.hidden = !m.image;
+    photo.replaceChildren(...(m.image ? [Object.assign(new Image(), { src: m.image, alt: '' })] : []));
     $('[data-kind-label]').replaceChildren(Object.assign(new Image(22, 22), { src: tileCanvas(m.category, 22).toDataURL(), alt: '' }), LABELS[m.category]);
     $('[data-title]').textContent = m.title;
     const addr = $('[data-address]'); addr.textContent = m.address ?? ''; addr.hidden = !m.address;
