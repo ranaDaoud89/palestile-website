@@ -1,7 +1,7 @@
 ---
 import '../styles/base.css';
-interface Props { title: string; description?: string }
-const { title, description = 'أرشيف وخريطة للبلاط الإسمنتي الملوّن في فلسطين' } = Astro.props;
+interface Props { title: string; description?: string; noindex?: boolean }
+const { title, description = 'أرشيف وخريطة للبلاط الإسمنتي الملوّن في فلسطين', noindex = false } = Astro.props;
 const path = Astro.url.pathname;
 const nav = [
   { href: '/map/', label: 'الخريطة' },
@@ -15,6 +15,7 @@ const nav = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/brand/icon.png" />
     <title>{title}</title>
   </head>
